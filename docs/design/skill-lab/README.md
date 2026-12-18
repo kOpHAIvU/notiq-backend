@@ -8,7 +8,9 @@ them is in [the spec](../../specs/skill-lab.md).
   the canvas runtime to render; open the live canvas to view them, and use this folder to diff changes.
 - **Screenshots:** [`screenshots/`](screenshots), taken 2026-12-18.
 
-The sample data on the screens is the real first scan of the Notiq skills (spec §5.6). Run numbers, history rows and
+The two screens drawn so far date from the first, internal scope (linting our own repos). The spec now describes
+Skill Lab as an independent place that qualifies skills from any GitHub repo, so they will be reworked into the skill
+report below. The sample data is the real first scan of the Notiq skills (spec §8.5); run numbers, history rows and
 the suppressed finding are made up to show the layout.
 
 ## Layout
@@ -20,13 +22,14 @@ sideways below 960 px and the skill detail's side column drops under the main co
 
 | # | Screen | Status |
 |---|---|---|
-| 1 | Lint overview: run summary, severity counts, new / fixed, findings table, recent runs | Drawn |
-| 2 | Skill detail: findings with source excerpt, description length vs caps, size, history, "Suppress…" dialog | Drawn |
-| 3 | Duplicates: identical / near / overlapping groups with a side-by-side diff | To do |
-| 4 | Rules: catalogue, severity per repo, current `.skill-lab.yml` | To do |
-| – | CLI and CI output | To do |
-| – | Pipeline (RabbitMQ, workers) | On hold; described in spec §9 |
-| – | Triggers, Benchmarks, Blind review | Phase 1 and 2 |
+| 1 | Lint overview (internal scope) | Drawn; to be reworked |
+| 2 | Skill detail with findings and "Suppress…" (internal scope) | Drawn; becomes the skill report |
+| – | Catalog: search and filter by category, verdict, model | To do |
+| – | Skill report: verdict, badge, gates G0–G3, findings, trigger matrix, benchmark, history | To do |
+| – | Submit a GitHub URL and follow progress | To do |
+| – | Compare skills of one category | To do (P1) |
+| – | Review queue and blind review | To do (P1–P2) |
+| – | Pipeline (RabbitMQ, workers) | On hold; described in spec §13 |
 
 ![Lint overview](screenshots/1-lint-overview.png)
 ![Skill detail](screenshots/2-skill-detail.png)

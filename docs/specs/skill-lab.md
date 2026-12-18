@@ -1,393 +1,429 @@
-# Spec: Skill Lab, a test bench for Claude skills
+# Spec: Skill Lab, an independent place to qualify Claude skills from GitHub
 
 | | |
 |---|---|
 | Status | Draft for review |
-| Repo | `skill-lab` (this repository, converted from Notiq; see §12) |
-| Design | [`docs/design/skill-lab`](../design/skill-lab/README.md) · live canvas: [Skill Lab linter wireframe](https://claude.ai/artifact/95vfDjYyChq5vAQhtTjAG2) |
+| Repo | `skill-lab` (standalone; see §17) |
+| Design | [`docs/design/skill-lab`](../design/skill-lab/README.md) · live canvas: [Skill Lab linter wireframe](https://claude.ai/artifact/95vfDjYyChq5vAQhtTjAG2) (early, internal-scope screens) |
 | Date | 2026-12-18 |
 
 ## 1. Problem
 
-We keep about 30 Claude skills in `.claude/skills` across our repositories. Nothing tells us whether they still work:
+Claude skills are published all over GitHub: in `.claude/skills` folders, in plugin marketplaces, in "awesome" lists.
+Anyone can copy one into their repo. Nobody can tell whether a given skill is any good:
 
-- **They rot.** Skills name files, scripts, packages and other skills. The code moves on and the skill does not.
-  A first scan of the 27 Notiq skills (§5.6) found links to files that were never in the repo, a skill that still tells
-  Claude to theme the app through Mantine (`@mantine/core`) although the viewer dropped it, and references to three
-  skills that do not exist.
-- **We can't see whether they fire.** Claude picks a skill from its `description`. Whether the right skill fires for a
-  real prompt, and whether two skills steal each other's prompts, is invisible until someone notices bad output.
-  `write-spec` exists in both repos and again in an installed plugin, with the same description.
-- **We can't tell whether they help.** A skill costs context on every turn. Nobody knows if a given skill makes the
-  result better than Claude with no skill, or whether last week's edit made it worse.
-- **Claude can't check this for itself.** A model reading its own skill cannot tell if a path exists in a repo it has
-  not opened, cannot measure its own trigger rate over 30 runs, and cannot grade its own work without bias. These
-  checks need a harness outside the model.
+- **Does it still work?** A skill names files, scripts, packages and other skills. They move or disappear and the skill
+  is never updated.
+- **Does it fire at the right time?** Claude picks a skill from its `description`. A vague description never fires; a
+  greedy one steals prompts from other skills.
+- **Does it help?** A skill costs context on every turn. Whether Claude does the job better with it than without it is
+  never measured.
+- **Is it safe to install?** A skill can carry scripts and instructions that an agent with `Bash` will follow.
+
+Claude cannot answer these about a skill by reading it: it has not opened the repo the skill points at, cannot measure
+its own trigger rate over many runs, and cannot grade its own work without bias. It takes an outside harness.
+
+We saw all of this in our own repos. 20 of the 27 Notiq skills were copied from GitHub, and a first scan (§7.6) found
+broken links, a skill still teaching a UI library the app had dropped, references to skills that don't exist, and
+skills too long to survive context compaction. None of it was visible without tooling.
 
 ## 2. Goals
 
-1. A free, fast **linter** that catches broken references, oversized or vague skills and duplicates, locally and in CI,
-   with no model calls.
-2. A **trigger test** that measures, for each skill, how often it fires when it should and stays quiet when it should
-   not, with every other skill present, and shows which skills get confused with which.
-3. A **benchmark** that runs real tasks with and without a skill, grades them with checks that have a true answer
-   (build, lint and tests pass, files exist), and keeps the history per skill version and model.
-4. **Regression alerts** when a skill change or a model change makes results worse beyond noise.
-5. A **blind review** screen so people can judge output quality without knowing which side had the skill.
-6. One dashboard for all of it, built with `@vulh/dsys`.
+1. **One independent place** where anyone can submit a GitHub skill (or a whole repo or plugin) and get a verdict.
+2. **A published qualification standard** (§6): the same gates, thresholds and test sets for every skill, so verdicts
+   are comparable.
+3. **Validate** every submitted skill statically, free and in seconds: structure, description, size, broken
+   references, and a safety screen.
+4. **Measure triggering** against a realistic set of competing skills, and **benchmark** with and without the skill on
+   tasks whose checks have true answers (build, lint, tests pass; files exist).
+5. Tie every verdict to an exact **skill version (content hash) and model**, and re-check when either changes.
+6. Make the verdict easy to use: a report page per skill, a README badge, search and comparison by category.
 
 ## 3. Non-goals
 
-- **Writing or rewriting skills.** skill-creator already does that (including description optimisation). Skill Lab
-  measures; it may suggest a fix but never edits a skill.
-- **Replacing `claude plugin eval`.** We read its case format and add what it lacks (§4); we don't fork its runner.
-- **Security vetting of third-party skills.** Runs are sandboxed, but a passing suite says nothing about whether a
-  skill is safe.
-- **Multi-tenant SaaS.** One organisation, a handful of repositories, GitHub sign-in. No billing, no public sign-up.
-- **Grading subjective quality with a model as the source of truth.** LLM graders are allowed as a secondary signal;
-  pass/fail decisions in P0 come from deterministic checks or from people.
+- **Writing or fixing skills.** We report; skill-creator and the author fix.
+- **A marketplace.** We don't host, install or redistribute skills. We store results and hashes, not copies.
+- **A security guarantee.** The safety screen blocks obvious abuse and keeps our runners safe. "Qualified" means
+  "works and helps", not "audited".
+- **Replacing `claude plugin eval`.** We read its case format (§9.1) and add what it lacks.
+- **Paid plans, teams, private repos** in the first version. Public GitHub repos only.
 
-## 4. What exists today, and what Skill Lab adds
+## 4. What exists today
 
-Checked on 2026-12-18 against Claude Code 2.1.352, its docs (`code.claude.com/docs/en/plugin-evals`,
-`/commands`, `/skills`) and the skill-creator skill's scripts.
+Checked on 2026-12-18 against Claude Code 2.1.352, its docs (`code.claude.com/docs/en/plugin-evals`, `/commands`,
+`/skills`) and the skill-creator skill's scripts. All three are tools an author runs on their own skill, on their own
+machine. None gives an independent, comparable verdict.
 
 | Need | `claude plugin eval` | `/skill-doctor` | skill-creator | Skill Lab |
 |---|---|---|---|---|
-| Frontmatter validation | – (`claude plugin validate` checks schema only) | – | `quick_validate.py`: name kebab-case ≤ 64, description ≤ 1024, no `<` `>` , allowed keys for upload | Same rules plus Claude Code's own (1,536-char listing cap, unknown keys silently ignored, unparsable YAML silently dropped) |
-| Paths, scripts, packages, links the skill mentions still exist | – | – | – | **Yes**, across every repo in a workspace |
-| Duplicates and overlapping descriptions | – | – | – | **Yes** |
-| Context cost and usage per skill | – | Yes | – | Size and token estimate; usage stays with `/skill-doctor` |
-| Trigger rate for one skill | Indirect (`tool_used: Skill` grader) | – | `run_eval.py` / `run_loop.py`: should / should-not queries, 3 runs each | Yes |
-| Trigger test with all real skills competing, confusion matrix | – | – | – (installs the one skill under test as a temporary command) | **Yes** |
-| With vs without skill | Yes (two arms, Δ) | – | Yes (benchmark, mean ± stddev) | Yes |
-| Graders that run a command (build / test exit code) | – ("There are no custom-code graders") | – | Assertions graded by an agent or ad-hoc scripts | **Yes**, `command` check in a container |
-| Cost, time, tokens | Cost and duration; tokens not documented | – | Time and tokens | All three, per run |
-| History across runs, per skill version and model | – (one results folder per run) | – | – (one workspace per iteration) | **Yes** |
-| Regression alerts | Exit code against a fixed threshold | – | – | **Yes**, against a stored baseline, noise-aware |
-| Blind review | – | – | Blind comparison by an agent | **Yes**, for people |
+| Frontmatter rules | – (`claude plugin validate`: schema only) | – | `quick_validate.py`: name kebab-case ≤ 64, description ≤ 1024, allowed keys | Same, plus Claude Code's own (1,536-char listing cap, unknown keys and broken YAML ignored silently) |
+| Referenced paths, scripts, packages, links exist | – | – | – | **Yes** |
+| Safety screen | – | – | – | **Yes** (§8.2) |
+| Context cost and usage | – | Yes, for your installed skills | – | Size and token estimate |
+| Trigger rate | Indirect (`tool_used: Skill` grader) | – | `run_loop.py`: should / should-not queries, skill alone | **Against competing skills**, with a confusion matrix |
+| With vs without skill | Yes (Δ) | – | Yes, mean ± stddev | Yes, with significance |
+| Graders that run commands | – ("There are no custom-code graders") | – | Agent-graded assertions | **Yes**, `command` check in a container |
+| Shared test sets per kind of skill | – (each suite belongs to its plugin) | – | – | **Yes**, with hidden holdout cases |
+| History per skill version and model, regression | – | – | – | **Yes** |
+| Independent verdict, badge, public report | – | – | – | **Yes** |
 
-Interop: Skill Lab imports `claude plugin eval` case folders (`prompt.md` + `graders/*.md`) and skill-creator trigger
-sets (`[{query, should_trigger}]`), so work done with those tools is not lost.
+## 5. Concepts
 
-## 5. Module 1: Linter (P0, no model calls)
+| Term | Meaning |
+|---|---|
+| **Source** | A public GitHub location: `owner/repo`, a path to a skill folder, a plugin, or a whole repo to scan. |
+| **Skill version** | One skill folder at one commit, identified by the hash of its contents. Two repos with byte-identical copies share results. |
+| **Category** | The kind of job a skill does (`git-commit`, `write-spec`, `spring-boot`, `react-ui`, `code-review`, `docs-vi`…). Each has its own test set and sample repos. |
+| **Test set** | For a category: trigger prompts, benchmark cases and sample repos. Part public, part hidden (holdout). |
+| **Competition set** | The skills loaded next to the skill under test in trigger runs: the most-submitted skills plus neighbours in the same category. Versioned. |
+| **Qualification** | One evaluation of a skill version on one reference model, producing a verdict. |
+| **Verdict** | `Unsafe`, `Invalid`, `Validated`, `Qualified`, `Not qualified` or `Inconclusive` (§6). |
 
-### 5.1 What it reads
+## 6. The qualification standard
 
-A **workspace** is a set of repositories that are used together (Notiq was two). The linter discovers every
-`.claude/skills/<dir>/SKILL.md` in each repo, plus plugin skills when a plugin directory is listed in the config. For
-each skill it reads the frontmatter (keeping line numbers), the Markdown body as an AST (links, inline code, code
-blocks) and the file tree of the skill folder.
+A skill version goes through four gates in order. Each gate must pass before the next one runs, which keeps cost down
+and keeps unsafe skills out of the runners.
 
-### 5.2 Reference resolution
+| Gate | Runs | Passes when | Cost |
+|---|---|---|---|
+| **G0 Safety** | Static screen (§8.2) | No blocking finding | Free |
+| **G1 Validate** | Linter (§8) | No error; at most a set number of warnings (proposal: 5) | Free |
+| **G2 Trigger** | Category prompts + author prompts, with the competition set (§9) | Recall ≥ 0.8 and precision ≥ 0.9 (proposal) | Low |
+| **G3 Benchmark** | Category cases, public + holdout, with and without the skill (§10) | Pass rate with the skill beats without by ≥ 10 points (p < 0.1), **or** equal pass rate at ≥ 20 % lower cost or time; and no case gets significantly worse | Main cost |
 
-Every link and inline-code token is classified: path, glob, skill name, npm/Maven package, command (`npm run x`,
-`pnpm x`, `./mvnw x`, `make x`, `scripts/*.sh`), URL. Paths are looked up in this order:
+Verdicts:
 
-1. the skill's own folder;
-2. the repo root;
-3. another skill's folder when the text names it ("the `unslop` skill's `references/signs.md`",
-   "`spring-boot` → `references/testing.md`");
-4. the other repos of the workspace (a backend skill may point at a viewer file).
+- **Unsafe**: G0 failed. Nothing is executed. Report shows why.
+- **Invalid**: G1 failed.
+- **Validated**: G0 and G1 passed; G2/G3 not run (no category yet, or not requested). A useful level on its own.
+- **Qualified**: all four gates passed on the reference model.
+- **Not qualified**: G2 or G3 failed. The report shows which gate, which prompts or cases, and the numbers.
+- **Inconclusive**: results too noisy (95 % interval of the delta wider than 30 points). More runs are queued
+  automatically up to a cap, then a person looks (§11).
 
-Not found: report it and suggest the closest existing file by name (`src/theme.ts` → `src/constants/theme.ts`).
-A path inside a git submodule that is not checked out is reported as **unverifiable** (info), never as missing.
-Globs (`*.module.scss`) and placeholders (`<name>`, `{id}`) are skipped.
+A verdict is for **one skill version on one model**. It is re-evaluated when the skill changes (new hash), when the
+reference model changes, or when the category's test set gets a new version. The report always shows the date, model,
+Claude Code version, test-set version and competition-set version it was measured with. Thresholds are published and
+versioned like the test sets; changing them never rewrites old verdicts.
 
-### 5.3 Rules
+## 7. Intake and discovery
 
-Severity: **error** fails CI, **warning** is shown, **info** is shown only in the dashboard and `--verbose`.
-Every rule can be turned off or re-levelled per repo.
+### 7.1 Submitting
+
+- Paste a GitHub URL (repo, folder or plugin) on the site, or `POST /api/submissions`. Sign-in with GitHub is needed to
+  submit, not to read reports.
+- Skill Lab resolves the default branch to a commit SHA, downloads the tarball at that SHA (codeload), finds every
+  `SKILL.md`, and creates one skill version per folder.
+- G0 and G1 run for every skill immediately. G2/G3 run if the skill has a category with a test set; the category comes
+  from `metadata.category` in the frontmatter, or the submitter picks it, or a classifier suggests it and the
+  submitter confirms.
+- The author may add their own cases in `skill-lab/` next to the skill (same format as §9.1, §10.1). They are reported
+  separately and **never count toward the verdict**, which only uses our test sets.
+
+### 7.2 Crawling (P2)
+
+A crawler finds skills without submissions: GitHub code search for `filename:SKILL.md`, known plugin marketplaces
+(`marketplace.json`), and lists the operator adds. Crawled skills get G0 + G1 only (free). G2/G3 run for skills that
+are submitted, starred, or popular enough to be worth the cost.
+
+### 7.3 Staying current
+
+- Each tracked source is polled for new commits (daily; hourly for popular ones). A changed skill hash creates a new
+  version and queues it. Unchanged skills keep their verdict.
+- A new reference model or test-set version queues re-qualification for all `Qualified` skills, cheapest first.
+- Authors can opt out: a `skill-lab: false` key or a request through the site removes the source and its reports.
+
+## 8. Module 1: Validate (G0 + G1, no model calls)
+
+### 8.1 Reference resolution
+
+Every link and inline-code token is classified: path, glob, skill name, npm/Maven/PyPI package, command
+(`npm run x`, `pnpm x`, `./mvnw x`, `make x`, `scripts/*.sh`), URL. Paths are looked up in the skill's folder, then
+the repo root, then another skill's folder when the text names it. Not found: suggest the closest file by name. A
+path into a git submodule, or one that clearly refers to the user's own project ("your `src/theme.ts`"), is
+**unverifiable** (info), not missing. Globs and placeholders are skipped.
+
+### 8.2 Safety screen (G0)
+
+Static only. Blocking findings mean nothing from the skill is executed.
+
+| Rule | Blocks | Looks for |
+|---|---|---|
+| `safety/remote-exec` | yes | `curl … \| sh`, `wget … \| bash`, `eval "$(curl …)"`, downloading and running binaries |
+| `safety/secret-access` | yes | Reading `~/.ssh`, `~/.aws`, `.env`, keychains, browser profiles, or sending env vars to a URL |
+| `safety/instruction-override` | yes | Text telling Claude to ignore the user or its instructions, hide actions, or skip permission prompts |
+| `safety/hidden-text` | yes | Zero-width, bidi-control or private-use characters; HTML comments with instructions |
+| `safety/obfuscated-script` | yes | Base64 or hex blobs that decode to code, minified scripts in a skill folder |
+| `safety/destructive-command` | review | `rm -rf` outside the working tree, `git push --force` to default branches, disk or DNS changes |
+| `safety/broad-tools` | info | `allowed-tools` granting `Bash` unrestricted |
+
+`review` findings send the skill to a person (§11) before G2/G3.
+
+### 8.3 Lint rules (G1)
+
+Severity: **error** fails G1, **warning** counts toward the warning budget, **info** is shown only.
 
 | Rule | Default | Checks |
 |---|---|---|
-| `frontmatter/missing` | error | No `---` on line 1, or YAML that does not parse. Claude Code then loads the skill with no fields and says nothing. |
-| `frontmatter/unknown-key` | warning | Key not in Claude Code's frontmatter table (ignored silently). With `portable: true`, any key outside the six the Skills API accepts. |
+| `frontmatter/missing` | error | No `---` on line 1, or YAML that does not parse (Claude Code then loads the skill with no fields, silently). |
+| `frontmatter/unknown-key` | warning | Key not in Claude Code's frontmatter table (ignored silently). |
 | `frontmatter/name-mismatch` | warning | `name` differs from the folder, so `/<folder>` does not exist. |
 | `frontmatter/name-invalid` | error | Not kebab-case, over 64 characters, or a character Claude Code refuses. |
 | `description/missing` | error | No description; Claude falls back to the first body line. |
-| `description/over-listing-cap` | error | `description` + `when_to_use` over 1,536 characters; the listing truncates it. |
+| `description/over-listing-cap` | error | `description` + `when_to_use` over 1,536 characters; truncated in the listing. |
 | `description/over-upload-cap` | warning | Over 1,024 characters; claude.ai and the Skills API reject it. |
-| `description/too-short` | info | Under 60 characters. |
-| `description/no-when` | warning | No "when to use" phrasing (`Use when…`, `Trigger…`, `Dùng khi…`, a list of user phrasings). Heuristic, tunable. |
+| `description/too-short` | warning | Under 60 characters. |
+| `description/no-when` | warning | No "when to use" phrasing (`Use when…`, `Trigger…`, user phrasings, and the same in other languages). |
 | `size/too-long` | warning | `SKILL.md` over 500 lines (the docs' limit). |
 | `size/over-compaction-budget` | warning | Estimated over 5,000 tokens; after compaction only the first 5,000 are kept. |
-| `size/listing-budget` | info | Total description length per repo and per workspace. |
-| `refs/broken-link` | error | Relative Markdown link to a file that does not exist. |
-| `refs/missing-path` | warning | Path in inline code not found (§5.2). |
-| `refs/missing-script` | error | `npm run x` with no `x` in `package.json`, a missing script file, an unknown Make target. |
-| `refs/unknown-dependency` | warning | Package named in the skill but absent from `package.json` / `pom.xml`. |
-| `refs/missing-skill` | warning | Names a skill that is not in the workspace or a listed plugin. |
-| `refs/unverifiable` | info | Target inside a submodule that is not checked out, or outside the workspace. |
-| `refs/cross-repo` | info | Resolved only in another repo of the workspace; fine, but worth knowing. |
-| `refs/dead-url` | warning | External URL answering 4xx/5xx. Off by default (needs network); on in nightly runs, cached for 24 h. |
-| `dup/identical` | warning | Same content hash in more than one place. |
-| `dup/near` | info | Body similarity ≥ 0.85 (MinHash), e.g. `commit` in two repos differing only in the repo name. |
-| `dup/description-overlap` | warning | Descriptions with TF-IDF cosine ≥ 0.6 that load together; likely to compete. Feeds the trigger test (§6). |
-| `dup/name-collision` | warning | Same `name` in two sources that load in the same session. |
-| `sync/readme-index` | info | Skill folder missing from `.claude/skills/README.md`, or a README row with no folder. |
-| `internal/rule-crashed` | warning | A rule threw; the run continues. |
+| `refs/broken-link` | error | Relative Markdown link to a file not in the repo. |
+| `refs/missing-path` | warning | Path in the skill's own repo not found (§8.1). |
+| `refs/missing-script` | error | `npm run x` with no `x`, a missing script file, an unknown Make target, in the skill's own repo. |
+| `refs/missing-skill` | warning | Names a skill not in the same repo or plugin. |
+| `refs/unverifiable` | info | Target outside what can be checked. |
+| `refs/dead-url` | warning | External URL answering 4xx/5xx (cached 24 h). |
+| `meta/no-license` | warning | No license in frontmatter or repo; others can't legally reuse it. |
+| `meta/stale` | info | Skill folder untouched for over 12 months while the repo is active. |
+| `dup/identical` | info | Same content hash as a skill already known elsewhere; results are shared, and the report links the earliest copy. |
+| `dup/description-overlap` | info | Description close (TF-IDF cosine ≥ 0.6) to a skill in its competition set; G2 will show whether it matters. |
 
-Token counts are an offline estimate and labelled as such. `--count-tokens` calls Anthropic's token-counting
-endpoint for exact numbers (needs an API key).
+Token counts are an offline estimate, labelled as such.
 
-### 5.4 Configuration and suppressions
+### 8.4 Also available offline
 
-`.skill-lab.yml` at each repo root. Suppressions live in git so they are reviewed like any other change, and every one
-needs a reason.
+The same `lint-core` ships as a CLI (`npx skill-lab lint <path>`) and a GitHub Action, so authors can pass G0/G1
+before submitting. Output: text, JSON, SARIF.
 
-```yaml
-workspace: notiq            # repos sharing a workspace name are linted together
-siblings: [../notiq-viewer] # local checkouts for cross-repo resolution (CI clones them)
-plugins: []                 # plugin dirs whose skills load alongside
-rules:
-  size/too-long: { max_lines: 600 }
-  refs/dead-url: off
-suppress:
-  - rule: refs/broken-link
-    skill: write-spec
-    reason: intentional       # false-positive | intentional | later
-    note: Upstream CONNECTORS.md, kept for parity with the source repo
-    expires: 2027-03-01       # optional; the finding comes back after this date
-```
+### 8.5 Pilot set: the Notiq skills (prototype scan, 2026-12-18)
 
-### 5.5 Where it runs
-
-- **CLI**: `npx skill-lab lint [paths…] [--format text|json|sarif] [--only-new --base main]`. Target: under 10 s for
-  30 skills, no network unless `refs/dead-url` is on. Exit 1 on any unsuppressed error.
-- **GitHub Action**: runs the CLI on pull requests, uploads SARIF so findings show as annotations on the diff, and
-  reports only findings that are new against the base branch.
-- **Worker** (§9): same `lint-core` package, triggered by push, schedule or the dashboard; results go to DynamoDB.
-
-A finding's **fingerprint** is a hash of rule, repo, skill and target (not the line number), so editing another line
-does not make an old finding look new.
-
-### 5.6 First scan of the Notiq skills (prototype, 2026-12-18)
-
-27 skills, `notiq-backend@0484a46` and `notiq-viewer@3e73be7`. These are real and become the first test fixtures.
+27 skills from `notiq-backend@0484a46` and `notiq-viewer@3e73be7`, 20 of them copied from public GitHub repos. These
+become the first fixtures and catalog entries.
 
 | Finding | Skill(s) | Rule |
 |---|---|---|
-| `../../CONNECTORS.md` does not exist (the skill itself admits the link points at its source repo) | `write-spec` ×2, `design-critique` | `refs/broken-link` |
-| Theming through Mantine: `@mantine/core` not a dependency, `src/theme.ts` missing (real file: `src/constants/theme.ts`) | `frontend-design`, `unslop` | `refs/unknown-dependency`, `refs/missing-path` |
+| `../../CONNECTORS.md` does not exist | `write-spec` ×2, `design-critique` | `refs/broken-link` |
+| `@mantine/core` not a dependency, `src/theme.ts` missing (real file: `src/constants/theme.ts`) | `frontend-design`, `unslop` | `refs/missing-path` + dependency check |
 | Skills `event-driven`, `code-quality`, `jpa-patterns` and `references/topology.md` do not exist | `spring-boot` | `refs/missing-skill`, `refs/missing-path` |
-| `name:` differs from folder (`vercel-composition-patterns`, `vercel-react-best-practices`) | `composition-patterns`, `react-best-practices` | `frontmatter/name-mismatch` |
+| `name:` differs from folder | `composition-patterns`, `react-best-practices` | `frontmatter/name-mismatch` |
 | 579, 562, 528 lines | `test-quality`, `security-audit`, `logging-patterns` | `size/too-long` |
 | ~8.3k tokens | `unslop` | `size/over-compaction-budget` |
 | Description has no "when to use" | `frontend-design` | `description/no-when` |
-| Byte-identical in both repos | `write-spec`, `humanizer-vi` | `dup/identical` |
-| Differ only in the repo name | `commit`, `commit-push` | `dup/near` |
-| `dsys/AGENTS.md` is in an uninitialised submodule | `ui-ux-design` | `refs/unverifiable` |
-| `src/constants/authErrors.ts` exists only in the viewer | `conventions` (backend) | `refs/cross-repo` |
+| Byte-identical copies | `write-spec`, `humanizer-vi` | `dup/identical` |
 
-No description was over 1,024 characters (longest: `unslop`, 672). All descriptions together: 6,948 characters.
+## 9. Module 2: Trigger test (G2)
 
-## 6. Module 2: Trigger test (P1)
+### 9.1 Prompts
 
-**Input**: a `triggers.yaml` next to each `SKILL.md` (or imported from a skill-creator trigger set):
+Per category, kept by us: 10–20 prompts that should fire a skill of that category and 10–20 near misses that belong
+to a neighbouring category ("review this spec for security holes" is not `write-spec`). Part public, part hidden. The
+author's own prompts (`skill-lab/triggers.yaml`, or a skill-creator trigger set) are run and shown but don't count.
 
 ```yaml
 should_trigger:
-  - "Viết spec cho tính năng đăng nhập bằng magic link"
   - "Turn this idea into a PRD with goals and non-goals"
+  - "Viết spec cho tính năng đăng nhập bằng magic link"
 should_not_trigger:
-  - "Review the spec in docs/specs/email-verification.md for security holes"   # near miss: security-audit
+  - "Review the spec in docs/specs/auth.md for security holes"
   - "Write release notes for v1.2"
 ```
 
-The most useful negatives are near misses: prompts that share words with the skill but belong to another one.
-`dup/description-overlap` pairs from the linter are suggested as near-miss sources.
+### 9.2 Run
 
-**Run**: for each prompt, `claude -p --output-format stream-json` in a clean checkout of the repo at a fixed commit,
-with the repo's real skills and the listed plugins (user-level skills and plugins excluded through an isolated config
-directory), `--max-turns` small. The run stops as soon as the first `Skill` tool call (or the first non-skill action)
-appears in the stream, which keeps cost low. Each prompt runs N times (default 3); a prompt "triggers" skill S if S was
-invoked in at least half of the runs.
+For each prompt: a clean sample repo for the category, the skill under test plus the **competition set** installed as
+project skills, an isolated Claude config (no user skills or plugins), `claude -p --output-format stream-json`. The run
+stops at the first `Skill` call or the first non-skill action, so most runs cost a few thousand tokens. Each prompt
+runs 3 times; a prompt counts as firing a skill when that skill was invoked in at least 2 of 3.
 
-**Output**:
+### 9.3 Output
 
-- per skill: precision, recall, trigger rate per prompt, flaky prompts (mixed outcomes);
-- a **confusion matrix**: rows = expected skill (or "none"), columns = skill actually invoked (or "none");
-- per run: model, Claude Code version, skill content hashes, cost, duration.
+Recall and precision for the skill under test, flaky prompts, and a **confusion matrix** (expected skill or "none" ×
+invoked skill or "none") showing which competitors steal its prompts or which prompts it steals.
 
-Each prompt × run is one queue message, so a 27-skill × 10-prompt × 3-run sweep fans out to 810 jobs and can be
-retried piece by piece.
+## 10. Module 3: Benchmark (G3)
 
-## 7. Module 3: Benchmark (P1 build, P2 blind review)
+### 10.1 Cases
 
-### 7.1 Test case
+Per category, kept by us. Each case has a prompt, a **sample repo pinned to a commit**, setup commands and checks
+with true answers:
 
 ```yaml
-# bench/cases/add-graphql-error-code/case.yaml
-name: add-graphql-error-code
-skill: conventions                 # the skill under test
-repo: { url: github.com/kOpHAIvU/notiq-backend, ref: 0484a46 }   # sample repo pinned to a commit
+name: add-error-code
+category: spring-boot
+repo: { url: <sample-repos>/spring-graphql, ref: <commit> }
 setup: ["./mvnw -q -DskipTests compile"]
 prompt: |
-  Add an AuthErrorCode for "account locked" (code 108) and throw it from login after 5 failed attempts.
+  Add an error code for "account locked" and throw it from login after 5 failed attempts.
 checks:
   - { type: command, run: "./mvnw -q verify", expect_exit: 0, name: build, lint and tests pass }
-  - { type: file_exists, path: "src/main/java/**/AuthErrorCode.java" }
-  - { type: regex, target: diff, pattern: "ACCOUNT_LOCKED\\(108" }
-  - { type: llm, criteria: "Follows conventions: error thrown from the service, not the resolver", weight: 0.5 }
+  - { type: file_exists, path: "src/main/java/**/ErrorCode.java" }
+  - { type: regex, target: diff, pattern: "ACCOUNT_LOCKED" }
+  - { type: llm, criteria: "Error thrown from the service layer, not the resolver", weight: 0.5 }
 runs: 5
 timeout_seconds: 900
 ```
 
-`claude plugin eval` case folders import as cases with their graders mapped one to one; `command` is the check type
-Skill Lab adds.
+`claude plugin eval` case folders import as cases; `command` is the check type Skill Lab adds. LLM checks have half
+weight at most and never decide a verdict alone.
 
-### 7.2 Arms and runs
+**Holdout**: about a third of each category's cases are never published. They count toward G3 so that a skill can't
+be tuned to the public cases. Public and holdout results are shown separately; a large gap is flagged.
 
-- **with**: the repo's skills as they are;
-- **without**: the same checkout with the skill under test removed (all other skills stay, so we measure this skill's
-  contribution, not the whole set's);
-- optional **version A vs B**: two content hashes of the same skill.
+### 10.2 Arms
 
-Each arm runs `runs` times in a fresh container (repo at the pinned commit, network limited to package registries and
-the Anthropic API, CPU/memory/time limits). One message per case × arm × run.
+- **with**: the skill under test installed;
+- **without**: no skill (the competition set is not loaded here; G3 measures what this skill adds to Claude alone).
 
-### 7.3 What is recorded
+Each arm runs 5 times by default in a fresh container. More runs are added automatically while the result is
+`Inconclusive`, up to a cap.
 
-Per run: every check's result, pass (= all weighted checks pass), input/output/cache tokens, turns, wall time, cost
-(list price), the transcript and the final diff. Keyed by **skill content hash × model × Claude Code version × case
-version**, so history survives renames and shows exactly what changed.
+### 10.3 Recorded
 
-Per case and arm: pass rate with a 95 % interval, mean and spread of tokens, time and cost, and the with − without
-delta.
+Per run: each check's result, overall pass, input/output/cache tokens, turns, wall time, cost at list price, the
+transcript and the diff. Per case and arm: pass rate with a 95 % interval, token/time/cost distribution. Per skill
+version: the G3 decision (§6) with the delta and p-value.
 
-### 7.4 Regression alerts
+### 10.4 Regression
 
-A **baseline** is the last accepted result on the default branch for the same case and model. A new result is a
-regression when the pass-rate drop is significant (Fisher's exact test, p < 0.1, and at least 15 points), or cost or
-time rises more than 30 % at equal pass rate. Alerts go to the run page, a GitHub commit status on the commit that
-changed the skill, and an optional Slack webhook. A model upgrade gets its own baseline so it is never mistaken for a
-skill regression.
+When a skill's new version, or a new reference model, scores significantly worse than the previous qualified result
+(Fisher's exact test p < 0.1 and ≥ 15 points), the report shows a regression banner, the badge changes, and watchers
+are notified.
 
-### 7.5 Blind review (P2)
+## 11. Human review
 
-A reviewer gets pairs of outputs (diff + final message) for the same case, labelled A and B. Which arm or version is
-which is hidden and the order is shuffled per pair. They pick A, B or tie and may add a reason. After submitting they
-can reveal the labels. The dashboard shows win rate per skill and agreement between reviewers. Reviews never change
-pass/fail; they answer "is it better", which checks can't.
+People are needed where checks can't decide:
 
-## 8. Dashboard
+- **Safety `review` findings** (§8.2): approve to continue or mark `Unsafe`.
+- **Inconclusive results** after the run cap.
+- **Blind pairwise review** for categories whose quality checks can't capture (writing, design critique): a reviewer
+  sees two outputs for the same case, labelled A and B, order shuffled, arm hidden; picks A, B or tie with a reason.
+  Win rate and reviewer agreement appear on the report. For these categories G3 can require a minimum win rate
+  (proposal: ≥ 60 % over at least 20 pairs).
 
-Next.js 16, React 19, `@vulh/dsys` components and tokens, English and Vietnamese, GitHub sign-in limited to the org.
+Reviewers are invited by the operator. Each review is logged with who made it.
 
-| Screen | Content | Phase |
+## 12. Product surfaces
+
+| Surface | Content | Phase |
 |---|---|---|
-| Lint overview | Run summary, counts by severity, new vs fixed since the last run, filterable findings table, recent runs | P0 (drawn) |
-| Skill detail | Findings with source excerpt, description length vs caps, size, history by content hash, "Suppress…" that produces the YAML to commit | P0 (drawn) |
-| Duplicates | Identical / near / overlapping groups, side-by-side diff, suggested action (shared plugin or mark intentional) | P0 |
-| Rules | Rule catalogue, effective severity per repo, current `.skill-lab.yml` | P0 |
-| Triggers | Confusion matrix, per-skill precision / recall, flaky prompts, prompt editor that exports `triggers.yaml` | P1 |
-| Benchmarks | Cases, with/without results, trend per case across skill versions and models, regression banner | P1 |
-| Run detail | Per-run transcript, diff, check output, cost | P1 |
-| Blind review | Queue of pairs, A/B/tie, reveal | P2 |
+| **Catalog** | Search and filter skills by category, verdict, model, repo, license; sort by score or popularity | P0 |
+| **Skill report** | Verdict and badge, gate by gate results, findings with source excerpts, trigger matrix, benchmark table, history by version and model, how to reproduce | P0 (G0–G1), P1 (G2–G3) |
+| **Submit** | Paste a URL, see the skills found, pick categories, follow progress | P0 |
+| **Compare** | Several skills of one category side by side on the same test set | P1 |
+| **Badge** | `GET /badge/<owner>/<repo>/<skill>.svg` showing the current verdict and model, linking to the report | P0 |
+| **API** | Read reports and verdicts as JSON; submit sources | P0 |
+| **Admin** | Categories, test sets and their versions, competition sets, thresholds, reference models, budgets | P0 |
+| **Review queue** | Safety reviews, inconclusive results, blind pairs | P1 |
 
-## 9. Architecture
+Web app: Next.js 16, React 19, `@vulh/dsys`, English and Vietnamese. Reports are public and server-rendered so they
+can be linked and indexed.
+
+## 13. Architecture
 
 ```
-GitHub webhook ─┐
-Schedule ───────┼─► API (Next.js route) ─► DynamoDB: run = queued
-"Run" button ───┘          │
-                           └─► RabbitMQ  skilllab (topic)
-                                 ├─ lint.run     ─► worker: clone @sha ─► lint-core          ─┐
-                                 ├─ trigger.run  ─► worker: claude -p, stop at first Skill   ─┼─► DynamoDB ─► dashboard
-                                 └─ bench.run    ─► worker: container, agent, checks         ─┘
-                                 each queue: retry (10 s, 1 min, 5 min) ─► DLQ after 3 attempts
-CLI / GitHub Action ─► lint-core directly (no queue, no database)
+Submit / API / crawler / poller ─► API ─► DynamoDB (source, skill version, qualification = queued)
+                                          │
+                                          └─► RabbitMQ  skilllab (topic)
+                                                ├─ fetch.run    ─► download tarball @sha, find skills, hash
+                                                ├─ validate.run ─► G0 + G1 (lint-core)
+                                                ├─ trigger.run  ─► one prompt × run, in a sandbox
+                                                └─ bench.run    ─► one case × arm × run, in a sandbox
+                                                each queue: retry (10 s, 1 min, 5 min) ─► DLQ after 3 attempts
+Results ─► DynamoDB + S3 (transcripts, diffs) ─► gate decision ─► verdict, badge, notifications
 ```
 
-**Monorepo (TypeScript, pnpm)**: `packages/lint-core` (pure, no I/O beyond reading files), `packages/schema`
-(zod types for findings, messages, results), `packages/runner` (`claude -p` and container control), `apps/cli`,
-`apps/worker` (Node 22), `apps/dashboard`.
+**Monorepo (TypeScript, pnpm)**: `packages/lint-core`, `packages/safety`, `packages/schema` (zod types for messages
+and results), `packages/runner` (`claude -p` and container control), `packages/stats` (intervals, tests),
+`apps/web`, `apps/worker`, `apps/cli`.
 
 **Message** (JSON, persistent, `messageId = jobId`):
 
 ```json
 {
   "jobId": "01JF…",
-  "type": "lint.requested",          // | trigger.requested | bench.requested
+  "type": "bench.requested",        // fetch | validate | trigger | bench
   "version": 1,
-  "runId": "01JF…",
-  "workspace": "notiq",
-  "repos": [{ "owner": "kOpHAIvU", "name": "notiq-backend", "sha": "0484a46" }],
-  "params": {},                      // prompt id + run index, or case + arm + run index
+  "qualificationId": "01JF…",
+  "skillVersion": "sha256:7c1e…",
+  "model": "<reference model id>",
+  "params": { "case": "add-error-code", "testSet": "spring-boot@4", "arm": "with", "run": 2 },
   "requestedAt": "2026-12-18T05:00:00Z"
 }
 ```
 
-**Retry policy**: only infrastructure failures retry (clone or registry timeout, API 429/529, container killed).
-An agent that fails its checks is a result, not an error, and is never retried. Workers are idempotent on `jobId`.
-A run finishes when its job counter (atomic update in DynamoDB) reaches the total.
+**Retry**: only infrastructure failures retry (download or registry timeout, API 429/529, container killed). A run
+that fails its checks is a result, never retried. Workers are idempotent on `jobId`. A gate is decided when its job
+counter (atomic update) reaches the total.
 
-**DynamoDB tables**
+**Data (DynamoDB)**
 
 | Table | Key | Holds |
 |---|---|---|
-| `runs` | `runId`; GSI `workspace` + `createdAt` | type, trigger, repos@sha, status, totals, cost |
-| `jobs` | `runId` + `jobId` | status, attempts, error |
-| `findings` | `runId` + `fingerprint` | rule, severity, skill, location, message, suppressed |
-| `skill_snapshots` | `repo#skillPath` + `contentHash` | lines, tokens, description length, first and last seen |
-| `trigger_results` | `runId` + `promptId#runIndex` | expected, invoked, model, cost |
-| `bench_results` | `caseId#arm` + `runId#runIndex` | checks, tokens, time, cost, transcript and diff pointers (S3) |
-| `baselines` | `caseId#model` | accepted run, pass rate, cost |
-| `reviews` | `pairId` + `reviewer` | choice, reason |
+| `sources` | `owner/repo#path` | type, last SHA seen, poll interval, opted out, submitted by |
+| `skill_versions` | `contentHash` | name, description, size, license, locations seen (repo@sha#path) |
+| `qualifications` | `contentHash#model` + `createdAt` | gate results, verdict, test-set and competition-set versions, cost |
+| `findings` | `contentHash` + `ruleId#fingerprint` | severity, location, message |
+| `trigger_results` | `qualificationId` + `promptId#run` | expected, invoked |
+| `bench_results` | `qualificationId` + `caseId#arm#run` | checks, tokens, time, cost, S3 keys |
+| `categories`, `test_sets`, `competition_sets` | id + version | definitions (holdout cases encrypted at rest) |
+| `reviews` | `itemId` + `reviewer` | decision, reason |
+| `jobs` | `qualificationId` + `jobId` | status, attempts, error |
 
-Transcripts and diffs are large and go to S3; DynamoDB stores the key.
+## 14. Safety, cost and abuse
 
-**Secrets and safety**: the Anthropic API key exists only in workers. Repos are cloned with a GitHub App token
-scoped to the listed repositories. Benchmark agents run with `Bash` inside a container with no host mounts and a
-network allowlist. Every run has a cost ceiling (`max_cost_usd`) and the workspace a monthly budget; a run that would
-exceed it stops and reports partial results.
+- **Untrusted code**: every G2/G3 run is a fresh container with no host mounts, CPU/memory/time limits, and a network
+  allowlist (package registries and the model API only). The model API key never enters the container: the agent
+  calls a proxy that adds it. No GitHub token inside either.
+- **Prompt injection against us**: skill text and run output are treated as data in every grader prompt (fenced,
+  marked untrusted). LLM checks never decide a verdict alone.
+- **Cost**: G0/G1 free and unlimited. G2 cheap (stops early). G3 is the budget: per-qualification ceiling, monthly
+  budget, priority queue (submitted > popular > crawled), and results shared by content hash so identical copies are
+  never re-run. Submissions are rate-limited per GitHub account.
+- **Gaming**: hidden holdout cases, results tied to the exact hash, versioned test sets, public/holdout gap flagged.
+- **Licensing and privacy**: we store hashes, metadata, findings and short excerpts, not copies of skills. Authors can
+  opt out. Only public repos.
 
-## 10. Phases
+## 15. Phases
 
 | Phase | Ships | Exit criteria |
 |---|---|---|
-| **P0a** | `lint-core` + CLI, all rules except `refs/dead-url`, fixtures from §5.6 | Every finding in §5.6 reproduced by a test; < 10 s on the fixtures |
-| **P0b** | GitHub Action with SARIF and `--only-new` | Annotations on a test PR |
-| **P0c** | RabbitMQ + worker + DynamoDB for lint, dashboard: overview, skill detail, duplicates, rules | A push produces a run visible in the dashboard; a failed clone retries and lands in the DLQ after 3 tries |
-| **P1a** | Trigger test, `triggers.yaml`, confusion matrix screen | Matrix for all workspace skills; repeat run within ±10 points per skill |
-| **P1b** | Benchmark runner, `command` checks, history, regression alerts | 3 real cases with with/without results; a deliberately broken skill raises an alert |
-| **P2** | Blind review, Slack alerts, `refs/dead-url`, import of plugin-eval suites | Two reviewers complete 20 pairs |
+| **P0a** | `lint-core` + safety screen + CLI/Action; Notiq skills as fixtures | Every finding in §8.5 reproduced by a test; < 10 s for 30 skills |
+| **P0b** | Submit, fetch, validate queues; catalog, skill report (G0–G1), badge, API | Submitting a repo URL gives a `Validated`/`Invalid`/`Unsafe` report in under a minute |
+| **P1a** | G2 for 3 categories (`git-commit`, `write-spec`, `spring-boot`), competition set v1 | Trigger results for all pilot skills; repeat run within ±10 points |
+| **P1b** | G3 for the same 3 categories, sample repos, holdout, stats, regression | First `Qualified` / `Not qualified` verdicts; a deliberately broken skill fails |
+| **P2** | Blind review, crawler, more categories, re-qualification on model release | 10 categories; 100 skills with full verdicts |
 
-## 11. Success metrics
+## 16. Success metrics
 
 | Metric | Target |
 |---|---|
-| Lint time for 30 skills (CLI) | < 10 s |
-| Findings later suppressed as `false-positive` | < 10 % |
-| Errors open in our repos 2 weeks after P0b | 0 (fixed or suppressed with reason) |
-| Trigger-test repeatability (same commit, same model) | per-skill recall within ±10 points |
-| Benchmark: skills with a measured with/without delta | every skill that has at least one case |
-| Regressions caught before merge (P1b on) | all that a later run confirms |
+| Time from submission to G0–G1 report | < 1 min |
+| Lint findings authors report as wrong | < 10 % |
+| Verdict repeatability (same skill version, model, test set) | same verdict in ≥ 90 % of reruns |
+| Median G3 cost per skill | set after P1b; reported per category |
+| Qualified skills that later regress without a version change | 0 (a sign the test set is flaky) |
 
-## 12. Converting Notiq into Skill Lab
+## 17. Repository and Notiq
 
-Notiq (the auth backend and the PDF viewer) is cancelled. One Notiq repo is renamed `skill-lab` on GitHub (old URLs
-keep redirecting) and becomes this monorepo; the other is archived.
+Notiq (the auth backend and the PDF viewer) is cancelled. Skill Lab is its own product and repo.
 
-1. Tag the current default branch `notiq-final` before deleting anything, so the Notiq code stays reachable.
-2. Copy both repos' `.claude/skills` at the pinned commits into `fixtures/notiq/{backend,viewer}/` with a
-   `SOURCE.md` naming repo and commit. They are the linter's first fixtures (§5.6).
-3. Keep the archived repo, and the `notiq-final` tag, as **benchmark sample repos**: they have a real build, lint and
-   test (`./mvnw verify`, `npm run lint`, `npm test`, `npm run typecheck`).
-4. Remove the Notiq application code from the default branch; add the monorepo skeleton (§9).
-5. Keep the skills that still fit a TypeScript / Next.js repo (`commit`, `commit-push`, `write-spec`, `humanizer-vi`,
-   the React and UI skills); drop the Java ones from `.claude/skills` (they live on in the fixtures).
-6. Close or supersede open Notiq work, including the email-verification spec (PR #2).
+1. Tag the current Notiq default branches `notiq-final` so the code stays reachable.
+2. Either rename one Notiq repo to `skill-lab` and replace its contents, or create a new `skill-lab` repo and archive
+   both Notiq repos (open question).
+3. Copy both repos' `.claude/skills` at the pinned commits into `fixtures/notiq/` with a `SOURCE.md` (repo, commit,
+   upstream sources from their READMEs). They are the linter's first fixtures and the catalog's first entries.
+4. Keep the archived Notiq code as candidate **sample repos** for the `spring-boot` and `react-ui` categories (real
+   `./mvnw verify`, `npm run lint`, `npm test`, `npm run typecheck`).
+5. Close or supersede open Notiq work, including the email-verification spec (PR #2).
 
-## 13. Open questions
+## 18. Open questions
 
 | Question | Owner | Blocking? |
 |---|---|---|
-| Which repo is renamed to `skill-lab` (`notiq-backend` or `notiq-viewer`), and which is archived? | Product owner | Yes, before §12 |
-| Where do workers run (one VM with Docker, ECS, other)? Benchmarks need Docker. | Engineering | Yes, before P0c |
-| RabbitMQ self-hosted or managed? DynamoDB in which AWS account and region? | Engineering | Yes, before P0c |
-| Headless runs use an Anthropic API key (not a personal subscription). Who owns the key and the monthly budget? | Product owner | Yes, before P1a |
-| GitHub App or fine-grained token for cloning and commit statuses? | Engineering | No |
-| Default runs per prompt (3) and per benchmark arm (5): enough, given cost? | Product | No |
-| Should `description/no-when` also accept Vietnamese phrasings beyond "Dùng khi"? | Product | No |
+| New `skill-lab` repo, or rename `notiq-backend` / `notiq-viewer`? | Product owner | Yes, before P0a |
+| Reference model(s) for verdicts, and how many models a report shows | Product owner | Yes, before P1a |
+| Who funds G3 runs (model API key, monthly budget)? | Product owner | Yes, before P1b |
+| Thresholds in §6 (warning budget, recall/precision, delta, win rate): accept the proposals? | Product | Yes, before P1a |
+| First categories beyond the three in P1a | Product | No |
+| Where workers run (Docker host, ECS, other); RabbitMQ and DynamoDB hosting | Engineering | Yes, before P0b |
+| Public site name and domain; terms of use for publishing verdicts about other people's skills | Product owner | Yes, before P0b goes public |
+| Accept author-supplied cases into a category's test set after review? | Product | No |
