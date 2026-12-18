@@ -3,13 +3,12 @@ package com.pdfdesk.service.document.graphql;
 import com.pdfdesk.service.document.model.Document;
 import com.pdfdesk.service.users.model.User;
 import com.pdfdesk.service.users.repository.UserRepository;
-import lombok.RequiredArgsConstructor;
-import org.springframework.graphql.data.method.annotation.BatchMapping;
-import org.springframework.stereotype.Controller;
-
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
+import org.springframework.graphql.data.method.annotation.BatchMapping;
+import org.springframework.stereotype.Controller;
 
 @Controller
 @RequiredArgsConstructor

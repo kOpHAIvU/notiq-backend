@@ -1,6 +1,7 @@
 package com.pdfdesk.service.document.repository;
 
 import com.pdfdesk.service.document.model.Document;
+import java.util.List;
 import org.springframework.stereotype.Repository;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbEnhancedClient;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbIndex;
@@ -8,8 +9,6 @@ import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
 import software.amazon.awssdk.enhanced.dynamodb.Key;
 import software.amazon.awssdk.enhanced.dynamodb.TableSchema;
 import software.amazon.awssdk.enhanced.dynamodb.model.QueryConditional;
-
-import java.util.List;
 
 @Repository
 public class DocumentRepository {
@@ -29,9 +28,9 @@ public class DocumentRepository {
 
   public List<Document> findByOwner(String ownerUserId, int limit) {
     DynamoDbIndex<Document> ownerIndex = table.index("owner-index");
-    QueryConditional query = QueryConditional.keyEqualTo(Key.builder().partitionValue(ownerUserId).build());
-    return ownerIndex.query(r -> r.queryConditional(query).limit(limit))
-        .stream()
+    QueryConditional query =
+        QueryConditional.keyEqualTo(Key.builder().partitionValue(ownerUserId).build());
+    return ownerIndex.query(r -> r.queryConditional(query).limit(limit)).stream()
         .flatMap(page -> page.items().stream())
         .toList();
   }

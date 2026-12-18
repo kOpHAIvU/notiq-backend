@@ -24,14 +24,12 @@ public class UserRepository {
   public User findByEmail(String email) {
     DynamoDbIndex<User> index = table.index("email-index");
 
-    QueryConditional query = QueryConditional.keyEqualTo(
-            Key.builder().partitionValue(email).build()
-    );
+    QueryConditional query =
+        QueryConditional.keyEqualTo(Key.builder().partitionValue(email).build());
 
-    return index.query(query)
-            .stream()
-            .findFirst()
-            .flatMap(page -> page.items().stream().findFirst())
-            .orElse(null);
+    return index.query(query).stream()
+        .findFirst()
+        .flatMap(page -> page.items().stream().findFirst())
+        .orElse(null);
   }
 }

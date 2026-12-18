@@ -1,12 +1,11 @@
 package com.pdfdesk.service.google.service;
 
+import java.util.Locale;
+import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
-
-import java.util.Locale;
-import java.util.Map;
 
 @Service
 @Slf4j
@@ -25,8 +24,7 @@ public class GoogleService {
   public GoogleTokenInfo verifyAndGetSubAndEmail(String idToken) {
     String url = "https://oauth2.googleapis.com/tokeninfo?id_token=" + idToken;
     Map<String, Object> response = restTemplate.getForObject(url, Map.class);
-    if (response == null)
-      throw new RuntimeException("Invalid Google id_token.");
+    if (response == null) throw new RuntimeException("Invalid Google id_token.");
 
     if (clientId != null && !clientId.isBlank()) {
       Object aud = response.get("aud");
@@ -46,9 +44,8 @@ public class GoogleService {
     }
 
     return new GoogleTokenInfo(
-            email.toString().trim().toLowerCase(Locale.ROOT),
-            name != null ? name.toString().trim() : null
-    );
+        email.toString().trim().toLowerCase(Locale.ROOT),
+        name != null ? name.toString().trim() : null);
   }
 
   public record GoogleTokenInfo(String email, String name) {}

@@ -9,13 +9,12 @@ import com.pdfdesk.service.permission.model.DocumentRole;
 import com.pdfdesk.service.permission.service.PermissionService;
 import com.pdfdesk.service.security.CurrentUserProvider;
 import com.pdfdesk.service.sharing.service.SharingService;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.graphql.data.method.annotation.Argument;
 import org.springframework.graphql.data.method.annotation.MutationMapping;
 import org.springframework.graphql.data.method.annotation.QueryMapping;
 import org.springframework.stereotype.Controller;
-
-import java.util.Map;
 
 @Controller
 @RequiredArgsConstructor
@@ -44,28 +43,29 @@ public class DocumentResolver {
 
   @MutationMapping
   public Document createDocument(@Argument String title, @Argument DocumentVisibility visibility) {
-    Document created = documentService.create(requireUserId(), title, visibility == null ? DocumentVisibility.PRIVATE : visibility);
-    auditLogService.record(created.getId(), created.getOwnerUserId(), "CREATE_DOCUMENT", Map.of("title", created.getTitle()));
+    Document created =
+        documentService.create(
+            requireUserId(), title, visibility == null ? DocumentVisibility.PRIVATE : visibility);
+    auditLogService.record(
+        created.getId(),
+        created.getOwnerUserId(),
+        "CREATE_DOCUMENT",
+        Map.of("title", created.getTitle()));
     return created;
   }
 
   @MutationMapping
-  public boolean shareWithUser(@Argument String documentId, @Argument String email, @Argument DocumentRole role) {
-    return sharingService.shareWithUser(requireUserId(), documentId, email, role == null ? DocumentRole.VIEWER : role);
+  public boolean shareWithUser(
+      @Argument String documentId, @Argument String email, @Argument DocumentRole role) {
+    return sharingService.shareWithUser(
+        requireUserId(), documentId, email, role == null ? DocumentRole.VIEWER : role);
   }
 
   @MutationMapping
   public String createLinkShare(
-      @Argument String documentId,
-      @Argument DocumentRole role,
-      @Argument String expiresAt
-  ) {
+      @Argument String documentId, @Argument DocumentRole role, @Argument String expiresAt) {
     return sharingService.createLinkShare(
-        requireUserId(),
-        documentId,
-        role == null ? DocumentRole.VIEWER : role,
-        expiresAt
-    );
+        requireUserId(), documentId, role == null ? DocumentRole.VIEWER : role, expiresAt);
   }
 
   private String requireUserId() {

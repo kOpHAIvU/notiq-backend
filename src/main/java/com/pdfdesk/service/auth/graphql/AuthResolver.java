@@ -25,7 +25,8 @@ public class AuthResolver {
   }
 
   @MutationMapping
-  public AuthPayload register(@Argument String fullName, @Argument String email, @Argument String password) {
+  public AuthPayload register(
+      @Argument String fullName, @Argument String email, @Argument String password) {
     return authService.register(fullName, email, password);
   }
 }

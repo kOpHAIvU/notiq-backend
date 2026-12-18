@@ -7,17 +7,16 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpServletResponseWrapper;
-import org.jspecify.annotations.NonNull;
-import org.springframework.core.annotation.Order;
-import org.springframework.http.MediaType;
-import org.springframework.stereotype.Component;
-import org.springframework.web.filter.OncePerRequestFilter;
-
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.io.Writer;
 import java.nio.charset.StandardCharsets;
+import org.jspecify.annotations.NonNull;
+import org.springframework.core.annotation.Order;
+import org.springframework.http.MediaType;
+import org.springframework.stereotype.Component;
+import org.springframework.web.filter.OncePerRequestFilter;
 
 @Component
 @Order(-1)
@@ -27,8 +26,11 @@ public class GraphQlErrorResponseFilter extends OncePerRequestFilter {
   private final ObjectMapper objectMapper = new ObjectMapper();
 
   @Override
-  protected void doFilterInternal(HttpServletRequest request, @NonNull HttpServletResponse response,
-                                  @NonNull FilterChain filterChain) throws ServletException, IOException {
+  protected void doFilterInternal(
+      HttpServletRequest request,
+      @NonNull HttpServletResponse response,
+      @NonNull FilterChain filterChain)
+      throws ServletException, IOException {
     if (!GRAPHQL_PATH.equals(request.getRequestURI())) {
       filterChain.doFilter(request, response);
       return;
@@ -82,18 +84,20 @@ public class GraphQlErrorResponseFilter extends OncePerRequestFilter {
     @Override
     public PrintWriter getWriter() throws IOException {
       if (writer == null) {
-        writer = new PrintWriter(new Writer() {
-          @Override
-          public void write(char @NonNull [] buff, int off, int len) throws IOException {
-            buffer.write(new String(buff, off, len).getBytes(StandardCharsets.UTF_8));
-          }
+        writer =
+            new PrintWriter(
+                new Writer() {
+                  @Override
+                  public void write(char @NonNull [] buff, int off, int len) throws IOException {
+                    buffer.write(new String(buff, off, len).getBytes(StandardCharsets.UTF_8));
+                  }
 
-          @Override
-          public void flush() {}
+                  @Override
+                  public void flush() {}
 
-          @Override
-          public void close() {}
-        });
+                  @Override
+                  public void close() {}
+                });
       }
       return writer;
     }
@@ -102,13 +106,22 @@ public class GraphQlErrorResponseFilter extends OncePerRequestFilter {
     public jakarta.servlet.ServletOutputStream getOutputStream() throws IOException {
       return new jakarta.servlet.ServletOutputStream() {
         @Override
-        public boolean isReady() { return true; }
+        public boolean isReady() {
+          return true;
+        }
+
         @Override
         public void setWriteListener(jakarta.servlet.WriteListener listener) {}
+
         @Override
-        public void write(int b) { buffer.write(b); }
+        public void write(int b) {
+          buffer.write(b);
+        }
+
         @Override
-        public void write(byte @NonNull [] b, int off, int len) { buffer.write(b, off, len); }
+        public void write(byte @NonNull [] b, int off, int len) {
+          buffer.write(b, off, len);
+        }
       };
     }
 

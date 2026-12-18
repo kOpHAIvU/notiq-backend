@@ -1,9 +1,8 @@
 package com.pdfdesk.service.users.model;
 
+import java.util.List;
 import lombok.Data;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbBean;
-
-import java.util.List;
 
 @Data
 @DynamoDbBean

@@ -5,13 +5,12 @@ import com.pdfdesk.service.document.dto.DocumentConnection;
 import com.pdfdesk.service.document.model.Document;
 import com.pdfdesk.service.document.model.DocumentVisibility;
 import com.pdfdesk.service.document.repository.DocumentRepository;
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
-
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
@@ -41,26 +40,30 @@ public class DocumentService {
 
   public DocumentConnection listByOwner(String ownerUserId, Integer first, String after) {
     int pageSize = first == null || first <= 0 ? 20 : Math.min(first, 100);
-    List<Document> sorted = documentRepository.findByOwner(ownerUserId, 200)
-        .stream()
-        .sorted(Comparator.comparing(Document::getUpdatedAt).reversed())
-        .toList();
+    List<Document> sorted =
+        documentRepository.findByOwner(ownerUserId, 200).stream()
+            .sorted(Comparator.comparing(Document::getUpdatedAt).reversed())
+            .toList();
 
     int startIndex = decodeCursor(after);
     int endIndex = Math.min(startIndex + pageSize, sorted.size());
-    List<DocumentConnection.DocumentEdge> edges = sorted.subList(startIndex, endIndex).stream()
-        .map(document -> DocumentConnection.DocumentEdge.builder()
-            .cursor(encodeCursor(sorted.indexOf(document) + 1))
-            .node(document)
-            .build())
-        .toList();
+    List<DocumentConnection.DocumentEdge> edges =
+        sorted.subList(startIndex, endIndex).stream()
+            .map(
+                document ->
+                    DocumentConnection.DocumentEdge.builder()
+                        .cursor(encodeCursor(sorted.indexOf(document) + 1))
+                        .node(document)
+                        .build())
+            .toList();
 
     return DocumentConnection.builder()
         .edges(edges)
-        .pageInfo(DocumentConnection.PageInfo.builder()
-            .endCursor(edges.isEmpty() ? null : edges.get(edges.size() - 1).getCursor())
-            .hasNextPage(endIndex < sorted.size())
-            .build())
+        .pageInfo(
+            DocumentConnection.PageInfo.builder()
+                .endCursor(edges.isEmpty() ? null : edges.get(edges.size() - 1).getCursor())
+                .hasNextPage(endIndex < sorted.size())
+                .build())
         .build();
   }
 

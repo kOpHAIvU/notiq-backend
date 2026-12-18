@@ -5,14 +5,13 @@ import com.pdfdesk.service.document.model.Document;
 import com.pdfdesk.service.permission.model.DocumentPermissionGrant;
 import com.pdfdesk.service.permission.model.DocumentRole;
 import com.pdfdesk.service.permission.repository.DocumentPermissionRepository;
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
-
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
@@ -31,11 +30,12 @@ public class PermissionService {
     }
 
     List<DocumentPermissionGrant> grants = permissionRepository.findByDocumentId(document.getId());
-    DocumentRole resolvedRole = grants.stream()
-        .filter(grant -> ("USER#" + userId).equals(grant.getPrincipal()))
-        .map(DocumentPermissionGrant::getRole)
-        .max(Comparator.comparingInt(DocumentRole::ordinal))
-        .orElse(null);
+    DocumentRole resolvedRole =
+        grants.stream()
+            .filter(grant -> ("USER#" + userId).equals(grant.getPrincipal()))
+            .map(DocumentPermissionGrant::getRole)
+            .max(Comparator.comparingInt(DocumentRole::ordinal))
+            .orElse(null);
 
     roleCache.put(cacheKey, new CachedRole(resolvedRole, System.currentTimeMillis() + 60_000));
     return resolvedRole;
@@ -54,7 +54,8 @@ public class PermissionService {
     }
   }
 
-  public void upsertUserGrant(String actorUserId, String documentId, String targetUserId, DocumentRole role) {
+  public void upsertUserGrant(
+      String actorUserId, String documentId, String targetUserId, DocumentRole role) {
     DocumentPermissionGrant grant = new DocumentPermissionGrant();
     grant.setDocumentId(documentId);
     grant.setPrincipal("USER#" + targetUserId);
@@ -65,6 +66,5 @@ public class PermissionService {
     roleCache.remove(documentId + ":" + targetUserId);
   }
 
-  private record CachedRole(DocumentRole role, long expiresAtEpochMs) {
-  }
+  private record CachedRole(DocumentRole role, long expiresAtEpochMs) {}
 }

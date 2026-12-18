@@ -5,24 +5,24 @@ import com.pdfdesk.service.common.ForbiddenException;
 import com.pdfdesk.service.common.NotFoundException;
 import graphql.GraphQLError;
 import graphql.GraphqlErrorBuilder;
+import java.util.Map;
 import org.jspecify.annotations.NonNull;
 import org.springframework.graphql.execution.DataFetcherExceptionResolverAdapter;
 import org.springframework.stereotype.Component;
-
-import java.util.Map;
 
 @Component
 public class GlobalGraphQLExceptionHandler extends DataFetcherExceptionResolverAdapter {
 
   @Override
-  protected GraphQLError resolveToSingleError(@NonNull Throwable ex, graphql.schema.@NonNull DataFetchingEnvironment env) {
+  protected GraphQLError resolveToSingleError(
+      @NonNull Throwable ex, graphql.schema.@NonNull DataFetchingEnvironment env) {
 
     if (ex instanceof AuthException authEx) {
       return GraphqlErrorBuilder.newError()
-              .message(authEx.getMessage())
-              .path(env.getExecutionStepInfo().getPath())
-              .extensions(Map.of("code", authEx.getCode()))
-              .build();
+          .message(authEx.getMessage())
+          .path(env.getExecutionStepInfo().getPath())
+          .extensions(Map.of("code", authEx.getCode()))
+          .build();
     }
 
     if (ex instanceof ForbiddenException) {
@@ -50,8 +50,8 @@ public class GlobalGraphQLExceptionHandler extends DataFetcherExceptionResolverA
     }
 
     return GraphqlErrorBuilder.newError()
-            .message("Internal server error")
-            .extensions(Map.of("code", "INTERNAL_ERROR"))
-            .build();
+        .message("Internal server error")
+        .extensions(Map.of("code", "INTERNAL_ERROR"))
+        .build();
   }
 }

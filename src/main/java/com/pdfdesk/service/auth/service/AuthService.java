@@ -7,13 +7,12 @@ import com.pdfdesk.service.google.service.GoogleService;
 import com.pdfdesk.service.security.JwtService;
 import com.pdfdesk.service.users.model.User;
 import com.pdfdesk.service.users.repository.UserRepository;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.stereotype.Service;
-
 import java.time.Instant;
 import java.util.Locale;
 import java.util.UUID;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.stereotype.Service;
 
 @Service
 @Slf4j
@@ -27,9 +26,8 @@ public class AuthService {
 
   private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
 
-  public AuthService(UserRepository userRepository,
-                     JwtService jwtService,
-                     GoogleService googleService) {
+  public AuthService(
+      UserRepository userRepository, JwtService jwtService, GoogleService googleService) {
     this.userRepository = userRepository;
     this.jwtService = jwtService;
     this.googleService = googleService;
@@ -39,8 +37,7 @@ public class AuthService {
     String normalizedEmail = normalizeEmail(email);
     User user = userRepository.findByEmail(normalizedEmail);
 
-    if (user == null)
-      throw new AuthException(AuthErrorCode.USER_NOT_FOUND);
+    if (user == null) throw new AuthException(AuthErrorCode.USER_NOT_FOUND);
 
     if (!SIGN_IN_TYPE_EMAIL_PASSWORD.equals(user.getProvider()))
       throw new AuthException(AuthErrorCode.IS_GOOGLE_PROVIDER);
@@ -80,8 +77,7 @@ public class AuthService {
   public AuthPayload register(String fullName, String email, String password) {
     String normalizedEmail = normalizeEmail(email);
     User existing = userRepository.findByEmail(normalizedEmail);
-    if (existing != null)
-      throw new AuthException(AuthErrorCode.USED_EMAIL);
+    if (existing != null) throw new AuthException(AuthErrorCode.USED_EMAIL);
 
     User user = new User();
     user.setId(UUID.randomUUID().toString());
@@ -96,8 +92,7 @@ public class AuthService {
   }
 
   private String normalizeEmail(String email) {
-    if (email == null)
-      return null;
+    if (email == null) return null;
     return email.trim().toLowerCase(Locale.ROOT);
   }
 
