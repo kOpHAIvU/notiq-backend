@@ -31,10 +31,10 @@ Type: Subject
 Examples:
 
 ```
-Feat: Add a documents query paginated by owner
-Fix: Return FORBIDDEN instead of INTERNAL_ERROR when a share link expired
+Feat: Let users change their display name
+Fix: Reject Google tokens issued for another client ID
 Security: Read the JWT signing key from JWT_SECRET
-Test: Cover PermissionService role caching
+Test: Cover sign-up with an already used email
 ```
 
 | Type | When |
