@@ -20,12 +20,16 @@ storage: dynamodb
 Recorded decision: **layered**, one Spring Boot service, no CQRS or Event Sourcing. Don't ask the architecture
 dialog from the generic `conventions` skill; it is already decided.
 
+The service is scoped to **authentication only**: email/password sign-up and sign-in, Google sign-in, and
+`getCurrentUser`. Documents, sharing, permissions, billing, Kafka and Redis were removed on purpose; don't
+reintroduce them unless the user asks.
+
 Package layout under `com.pdfdesk.service`, one folder per feature:
 
 ```
 <feature>/
   graphql/     @Controller with @QueryMapping / @MutationMapping / @SchemaMapping  (the "resolver")
-  controller/  same thing for older features (users) - new code goes in graphql/
+  controller/  same thing for older code (users/UserController) - new code goes in graphql/
   service/     business rules, @Service
   repository/  DynamoDB access, @Repository
   model/       DynamoDB beans (@DynamoDbBean) and enums
@@ -33,12 +37,12 @@ Package layout under `com.pdfdesk.service`, one folder per feature:
   exception/   feature exceptions
 ```
 
-Shared code: `config/` (Spring config, exception handler, filters), `security/` (JWT, current user, rate limit),
-`common/` (`NotFoundException`, `ForbiddenException`). Error codes for auth live in `com.pdfdesk.constants.AuthErrorCode`.
+Features today: `auth/` (login, register, Google), `users/` (model, repository, `getCurrentUser`), `google/`
+(ID token check). Shared code: `config/` (Spring config, exception handler, filters), `security/` (JWT, current
+user, rate limit). Error codes for auth live in `com.pdfdesk.constants.AuthErrorCode`.
 
-Flow: resolver → service → repository. Resolvers get the user with `CurrentUserProvider`, check access through
-`PermissionService`, call one service, and record audit events with `AuditLogService` for writes and reads of
-documents. No business rules in resolvers, no DynamoDB calls outside repositories.
+Flow: resolver → service → repository. Resolvers get the user with `CurrentUserProvider` and call one service.
+No business rules in resolvers, no DynamoDB calls outside repositories.
 
 ## Java and Lombok
 
@@ -54,9 +58,9 @@ documents. No business rules in resolvers, no DynamoDB calls outside repositorie
 
 - Schema: `src/main/resources/graphql/*.graphqls`. Change the schema and the resolver in the same commit; method
   names match field names.
-- Errors: throw `NotFoundException`, `ForbiddenException`, `IllegalArgumentException` or `AuthException(AuthErrorCode)`.
-  `GlobalGraphQLExceptionHandler` turns them into GraphQL errors with `extensions.code`
-  (`NOT_FOUND`, `FORBIDDEN`, `BAD_REQUEST`, or the numeric auth code). Anything else becomes `INTERNAL_ERROR` with no
+- Errors: throw `AuthException(AuthErrorCode)` or `IllegalArgumentException`. `GlobalGraphQLExceptionHandler`
+  turns them into GraphQL errors with `extensions.code` (the numeric auth code, or `BAD_REQUEST`). If you add a new
+  exception type, map it there too. Anything else becomes `INTERNAL_ERROR` with no
   message, so never rely on a raw exception message reaching the client. Not Problem Details (that's REST).
 - New auth error → add it to `AuthErrorCode` with the next number, and map it in notiq-viewer
   (`src/constants/authErrors.ts`) to a translated message.
@@ -66,14 +70,12 @@ documents. No business rules in resolvers, no DynamoDB calls outside repositorie
 - AWS SDK v2 **enhanced client** (`DynamoDbEnhancedClient`, `TableSchema.fromBean`). No JPA, Hibernate, Flyway or
   `ddl-auto`; ignore the generic skills' entity/Flyway advice and the `jpa-patterns` references.
 - A model is a mutable `@Data @DynamoDbBean` class with the key annotations on the getters.
-- Tables and GSIs are created by `localstack/init-dynamodb.sh` locally. A new table or index → add it there in the
+- Tables and GSIs are created by `localstack/init-dynamodb.sh` locally (today only `users` with `email-index`). A new table or index → add it there in the
   same change, and query GSIs through `table.index("<name>")` in the repository.
 - IDs are `UUID.randomUUID().toString()`; timestamps are ISO-8601 strings (`Instant.now().toString()`).
 
 ## Other infrastructure
 
-- **Redis**: Spring Cache (`spring.cache.type: redis`).
-- **Kafka**: `KafkaTemplate<String, String>` from `KafkaConfig`; events are JSON strings.
 - **Auth**: JWT bearer tokens (`JwtService`), Google ID token check (`GoogleService`), BCrypt passwords.
 - **Rate limit**: `RateLimitingFilter`, per client IP, configured by `security.rate-limit.*`.
 - Config in `application.yml` with `${ENV_VAR:default}` placeholders; document every new variable in the README.
@@ -83,7 +85,7 @@ documents. No business rules in resolvers, no DynamoDB calls outside repositorie
 
 - JUnit 5 + Mockito + AssertJ (all on the classpath through `spring-boot-starter-security-test`).
 - Unit tests by default: construct the class, mock its repositories/clients with `@Mock`. They must not need
-  Redis, Kafka or DynamoDB to run, because CI has none.
+  DynamoDB or the network to run, because CI has neither.
 - Test class mirrors the main package: `service/auth/service/AuthServiceTest.java`. Method names describe behavior
   (`loginFailsForAWrongPassword`).
 - Integration tests (`@SpringBootTest`, Testcontainers/LocalStack) only when asked; they need Docker.

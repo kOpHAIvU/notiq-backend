@@ -7,31 +7,26 @@ Backend service for **Notiq**, a Notion-inspired workspace app for creating, org
 
 ## What this service does
 
-- Exposes a **GraphQL API** for user/workspace/content operations
-- Handles authentication and authorization
-- Integrates with cloud services for file storage and payment flows
-- Provides background/event-ready architecture with Redis + Kafka
+Sign-in and sign-up for Notiq, over a **GraphQL API** (`/graphql`):
 
-## Core features
+- `register(fullName, email, password)`: create an email/password account
+- `login(email, password)`: email/password sign-in
+- `loginWithGoogle(idToken)`: **Google** sign-in; creates the account on first use
+- `getCurrentUser`: the user behind the `Authorization: Bearer <token>` header
 
-- **Google OAuth login** for quick sign-in
-- **Document and media storage** with Amazon **S3**
-- **NoSQL data model** powered by **DynamoDB**
-- **Online payment integrations** with **ZaloPay** and **VNPay**
-- **Rate limiting and caching** with Redis
+All three mutations return a JWT and the user. Accounts are stored in **DynamoDB** (`users` table). Requests are
+rate limited per client IP.
 
 ## Tech stack
 
-- **Java**: 17
-- **Framework**: Spring Boot (Maven)
+- **Java**: 17 (built with JDK 21)
+- **Framework**: Spring Boot 4 (Maven)
 - **API**: GraphQL (`/graphql`)
-- **Data**: DynamoDB
-- **Storage**: Amazon S3
-- **Infra (local/dev)**: Redis, Kafka, LocalStack
+- **Data**: DynamoDB (LocalStack locally)
 
 ## Run with Docker (recommended)
 
-Start app and dependencies:
+Start the app and LocalStack:
 
 ```bash
 docker compose up --build
@@ -47,7 +42,7 @@ Service endpoints:
 Start dependencies only:
 
 ```bash
-docker compose up redis kafka localstack
+docker compose up localstack
 ```
 
 Run Spring Boot locally:
@@ -64,9 +59,6 @@ Common environment variables:
 
 - `GOOGLE_CLIENT_ID`: Google OAuth client ID
 - `CORS_ALLOWED_ORIGINS`: default `http://localhost:3000`
-- `REDIS_HOST`: default `localhost`
-- `REDIS_PORT`: default `6379`
-- `KAFKA_BOOTSTRAP_SERVERS`: default `localhost:9092`
 - `RATE_LIMIT_CAPACITY`: default `120`
 - `RATE_LIMIT_REFILL_PER_MINUTE`: default `120`
 
@@ -94,7 +86,7 @@ CORS_ALLOWED_ORIGINS=http://localhost:3000
 - **Lint**: Checkstyle, rules in `config/checkstyle/checkstyle.xml` (unused/star imports, braces, naming,
   likely bugs). Formatting rules are left to Spotless.
 - **Tests**: JUnit 5 + Mockito + AssertJ under `src/test/java`, mirroring the main package layout. Unit tests
-  mock repositories, so they need no Redis, Kafka or DynamoDB.
+  mock repositories, so they need no DynamoDB.
 - **Coverage**: JaCoCo report at `target/site/jacoco/index.html` after `./mvnw verify`.
 - **Build JDK**: 21 (the code targets Java 17 via `maven.compiler.release`).
 

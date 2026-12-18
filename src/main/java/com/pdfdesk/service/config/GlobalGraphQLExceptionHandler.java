@@ -1,8 +1,6 @@
 package com.pdfdesk.service.config;
 
 import com.pdfdesk.service.auth.exception.AuthException;
-import com.pdfdesk.service.common.ForbiddenException;
-import com.pdfdesk.service.common.NotFoundException;
 import graphql.GraphQLError;
 import graphql.GraphqlErrorBuilder;
 import java.util.Map;
@@ -22,22 +20,6 @@ public class GlobalGraphQLExceptionHandler extends DataFetcherExceptionResolverA
           .message(authEx.getMessage())
           .path(env.getExecutionStepInfo().getPath())
           .extensions(Map.of("code", authEx.getCode()))
-          .build();
-    }
-
-    if (ex instanceof ForbiddenException) {
-      return GraphqlErrorBuilder.newError()
-          .message(ex.getMessage())
-          .path(env.getExecutionStepInfo().getPath())
-          .extensions(Map.of("code", "FORBIDDEN"))
-          .build();
-    }
-
-    if (ex instanceof NotFoundException) {
-      return GraphqlErrorBuilder.newError()
-          .message(ex.getMessage())
-          .path(env.getExecutionStepInfo().getPath())
-          .extensions(Map.of("code", "NOT_FOUND"))
           .build();
     }
 

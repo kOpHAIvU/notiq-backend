@@ -2,7 +2,7 @@
 
 Claude Code loads these automatically when working in this repo; each can also be invoked as `/<name>`.
 **`conventions` is the project's own rulebook and wins over the generic Java skills** wherever they disagree
-(they assume JPA, REST, Java 21 and no Lombok; this service is GraphQL + DynamoDB on Java 17 with Lombok).
+(they assume JPA, REST, Java 21 and no Lombok; this service is an auth-only GraphQL + DynamoDB API on Java 17 with Lombok).
 
 | Skill | What it's for | Source |
 |---|---|---|
@@ -14,7 +14,7 @@ Claude Code loads these automatically when working in this repo; each can also b
 | `test-quality` | Writing good JUnit 5 + AssertJ unit tests | [decebals/claude-code-java](https://github.com/decebals/claude-code-java) @ 0490434 (MIT) |
 | `java-code-review` | Review checklist: null safety, exceptions, concurrency, performance | decebals/claude-code-java @ 0490434 (MIT) |
 | `security-audit` | OWASP-style security review for Java/Spring | decebals/claude-code-java @ 0490434 (MIT) |
-| `concurrency-review` | Thread safety (caches, rate limiter, shared state) | decebals/claude-code-java @ 0490434 (MIT) |
+| `concurrency-review` | Thread safety (rate limiter, shared state) | decebals/claude-code-java @ 0490434 (MIT) |
 | `logging-patterns` | SLF4J, structured logs, MDC | decebals/claude-code-java @ 0490434 (MIT) |
 | `maven-dependency-audit` | Outdated / vulnerable / conflicting Maven dependencies | decebals/claude-code-java @ 0490434 (MIT) |
 | `write-spec` | Feature spec / PRD from an idea | DI-PDF-Remaster |
