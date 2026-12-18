@@ -11,5 +11,4 @@ public class AuthException extends RuntimeException {
     super(errorCode.getMessage());
     this.code = errorCode.getCode();
   }
-
 }

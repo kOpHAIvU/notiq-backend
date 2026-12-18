@@ -1,35 +1,8 @@
-type Payment {
-  subscription: PaymentSubscription!
-  transactions: [PaymentTransaction]!
-  preferredMethod: String
-}
-
-type PaymentSubscription {
-  tier: String
-  status: String
-  startDate: String
-  endData: String
-  autoRenew: Boolean
-}
-
-type PaymentTransaction {
-  transactionId: String
-  method: String
-  tier: String
-  amount: Int
-  currency: String
-  status: String
-  createdAt: String
-  paidAt: String
-  rawResponse: String
-}
-
 type User {
   id: ID!
   email: String!
   fullName: String
   provider: String
-  payment: Payment
   createdAt: String
 }
 
@@ -38,58 +11,12 @@ type AuthPayload {
   user: User!
 }
 
-enum DocumentVisibility {
-  PRIVATE
-  RESTRICTED
-  PUBLIC
-}
-
-enum DocumentRole {
-  VIEWER
-  COMMENTER
-  EDITOR
-  OWNER
-}
-
-type Document {
-  id: ID!
-  ownerUserId: ID!
-  owner: User
-  title: String!
-  storageKey: String
-  mimeType: String
-  size: Float
-  visibility: DocumentVisibility!
-  createdAt: String
-  updatedAt: String
-}
-
-type DocumentEdge {
-  cursor: String!
-  node: Document!
-}
-
-type PageInfo {
-  endCursor: String
-  hasNextPage: Boolean!
-}
-
-type DocumentConnection {
-  edges: [DocumentEdge!]!
-  pageInfo: PageInfo!
+type Query {
+  getCurrentUser: User
 }
 
 type Mutation {
   login(email: String!, password: String!): AuthPayload
   register(fullName: String!, email: String!, password: String!): AuthPayload
   loginWithGoogle(idToken: String!): AuthPayload
-  createDocument(title: String!, visibility: DocumentVisibility = PRIVATE): Document!
-  shareWithUser(documentId: ID!, email: String!, role: DocumentRole!): Boolean!
-  createLinkShare(documentId: ID!, role: DocumentRole!, expiresAt: String): String!
-}
-
-type Query {
-  getCurrentUser: User
-  document(id: ID!): Document
-  documents(first: Int = 20, after: String): DocumentConnection!
 }

@@ -12,19 +12,6 @@ spring:
     path: /graphql
     graphiql:
       enabled: true
-  cache:
-    type: redis
-  data:
-    redis:
-      host: ${REDIS_HOST:localhost}
-      port: ${REDIS_PORT:6379}
-  kafka:
-    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
-    producer:
-      acks: all
-      retries: 3
-      key-serializer: org.apache.kafka.common.serialization.StringSerializer
-      value-serializer: org.apache.kafka.common.serialization.StringSerializer
 
 server:
   port: 8080
@@ -46,6 +33,10 @@ management:
       probability: 1.0
 
 security:
+  jwt:
+    # Base64, at least 32 random bytes: `openssl rand -base64 32`. Required: the app won't start without it.
+    secret: ${JWT_SECRET:}
+    expiration: ${JWT_EXPIRATION:24h}
   rate-limit:
     capacity: ${RATE_LIMIT_CAPACITY:120}
     refill-per-minute: ${RATE_LIMIT_REFILL_PER_MINUTE:120}

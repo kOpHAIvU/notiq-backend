@@ -7,31 +7,26 @@ Backend service for **Notiq**, a Notion-inspired workspace app for creating, org
 
 ## What this service does
 
-- Exposes a **GraphQL API** for user/workspace/content operations
-- Handles authentication and authorization
-- Integrates with cloud services for file storage and payment flows
-- Provides background/event-ready architecture with Redis + Kafka
+Sign-in and sign-up for Notiq, over a **GraphQL API** (`/graphql`):
 
-## Core features
+- `register(fullName, email, password)`: create an email/password account
+- `login(email, password)`: email/password sign-in
+- `loginWithGoogle(idToken)`: **Google** sign-in; creates the account on first use
+- `getCurrentUser`: the user behind the `Authorization: Bearer <token>` header
 
-- **Google OAuth login** for quick sign-in
-- **Document and media storage** with Amazon **S3**
-- **NoSQL data model** powered by **DynamoDB**
-- **Online payment integrations** with **ZaloPay** and **VNPay**
-- **Rate limiting and caching** with Redis
+All three mutations return a JWT and the user. Accounts are stored in **DynamoDB** (`users` table). Requests are
+rate limited per client IP.
 
 ## Tech stack
 
-- **Java**: 17
-- **Framework**: Spring Boot (Maven)
+- **Java**: 17 (built with JDK 21)
+- **Framework**: Spring Boot 4 (Maven)
 - **API**: GraphQL (`/graphql`)
-- **Data**: DynamoDB
-- **Storage**: Amazon S3
-- **Infra (local/dev)**: Redis, Kafka, LocalStack
+- **Data**: DynamoDB (LocalStack locally)
 
 ## Run with Docker (recommended)
 
-Start app and dependencies:
+Start the app and LocalStack:
 
 ```bash
 docker compose up --build
@@ -47,7 +42,7 @@ Service endpoints:
 Start dependencies only:
 
 ```bash
-docker compose up redis kafka localstack
+docker compose up localstack
 ```
 
 Run Spring Boot locally:
@@ -60,19 +55,24 @@ Run Spring Boot locally:
 
 Main config file: `src/main/resources/application.yml`
 
-Common environment variables:
+Required environment variable:
 
+- `JWT_SECRET`: the key that signs login tokens. Base64 of at least 32 random bytes; generate one with
+  `openssl rand -base64 32`. The app refuses to start without it. Use a different value per environment, keep it out
+  of git, and know that changing it signs everyone out (old tokens stop verifying).
+
+Optional environment variables:
+
+- `JWT_EXPIRATION`: token lifetime, default `24h` (any Spring duration, e.g. `30m`, `7d`)
 - `GOOGLE_CLIENT_ID`: Google OAuth client ID
 - `CORS_ALLOWED_ORIGINS`: default `http://localhost:3000`
-- `REDIS_HOST`: default `localhost`
-- `REDIS_PORT`: default `6379`
-- `KAFKA_BOOTSTRAP_SERVERS`: default `localhost:9092`
 - `RATE_LIMIT_CAPACITY`: default `120`
 - `RATE_LIMIT_REFILL_PER_MINUTE`: default `120`
 
-You can provide env values to Docker via `./.env`:
+You can provide env values to Docker via `./.env` (gitignored):
 
 ```bash
+JWT_SECRET=paste-the-output-of-openssl-rand-base64-32
 GOOGLE_CLIENT_ID=your-google-client-id
 CORS_ALLOWED_ORIGINS=http://localhost:3000
 ```
@@ -80,9 +80,27 @@ CORS_ALLOWED_ORIGINS=http://localhost:3000
 ## Useful commands
 
 ```bash
-./mvnw test
+./mvnw test                 # unit tests
+./mvnw verify               # tests + format check + lint + package (what CI runs)
+./mvnw spotless:apply       # format code (google-java-format)
+./mvnw checkstyle:check     # lint only
 ./mvnw -DskipTests package
 ```
+
+## Code quality
+
+- **Formatting**: [Spotless](https://github.com/diffplug/spotless) with google-java-format (2-space indent).
+  Run `./mvnw spotless:apply` before committing; CI fails on unformatted code.
+- **Lint**: Checkstyle, rules in `config/checkstyle/checkstyle.xml` (unused/star imports, braces, naming,
+  likely bugs). Formatting rules are left to Spotless.
+- **Tests**: JUnit 5 + Mockito + AssertJ under `src/test/java`, mirroring the main package layout. Unit tests
+  mock repositories, so they need no DynamoDB.
+- **Coverage**: JaCoCo report at `target/site/jacoco/index.html` after `./mvnw verify`.
+- **Build JDK**: 21 (the code targets Java 17 via `maven.compiler.release`).
+
+## CI
+
+`.github/workflows/ci.yml` runs `./mvnw verify` on every pull request.
 
 ## Notes
 

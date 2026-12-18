@@ -4,14 +4,13 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Component;
-import org.springframework.web.filter.OncePerRequestFilter;
-
 import java.io.IOException;
 import java.time.Instant;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+import org.springframework.web.filter.OncePerRequestFilter;
 
 @Component
 public class RateLimitingFilter extends OncePerRequestFilter {
@@ -21,17 +20,19 @@ public class RateLimitingFilter extends OncePerRequestFilter {
 
   public RateLimitingFilter(
       @Value("${security.rate-limit.capacity:120}") int capacity,
-      @Value("${security.rate-limit.refill-per-minute:120}") int refillPerMinute
-  ) {
+      @Value("${security.rate-limit.refill-per-minute:120}") int refillPerMinute) {
     this.capacity = capacity;
     this.refillPerMinute = refillPerMinute;
   }
 
   @Override
-  protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
+  protected void doFilterInternal(
+      HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
       throws ServletException, IOException {
     String key = request.getRemoteAddr();
-    BucketState state = buckets.computeIfAbsent(key, ignored -> new BucketState(capacity, Instant.now().getEpochSecond()));
+    BucketState state =
+        buckets.computeIfAbsent(
+            key, ignored -> new BucketState(capacity, Instant.now().getEpochSecond()));
     synchronized (state) {
       refill(state);
       if (state.tokens <= 0) {
