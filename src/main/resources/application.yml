@@ -33,6 +33,10 @@ management:
       probability: 1.0
 
 security:
+  jwt:
+    # Base64, at least 32 random bytes: `openssl rand -base64 32`. Required: the app won't start without it.
+    secret: ${JWT_SECRET:}
+    expiration: ${JWT_EXPIRATION:24h}
   rate-limit:
     capacity: ${RATE_LIMIT_CAPACITY:120}
     refill-per-minute: ${RATE_LIMIT_REFILL_PER_MINUTE:120}

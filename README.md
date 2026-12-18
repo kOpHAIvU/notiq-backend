@@ -55,16 +55,24 @@ Run Spring Boot locally:
 
 Main config file: `src/main/resources/application.yml`
 
-Common environment variables:
+Required environment variable:
 
+- `JWT_SECRET`: the key that signs login tokens. Base64 of at least 32 random bytes; generate one with
+  `openssl rand -base64 32`. The app refuses to start without it. Use a different value per environment, keep it out
+  of git, and know that changing it signs everyone out (old tokens stop verifying).
+
+Optional environment variables:
+
+- `JWT_EXPIRATION`: token lifetime, default `24h` (any Spring duration, e.g. `30m`, `7d`)
 - `GOOGLE_CLIENT_ID`: Google OAuth client ID
 - `CORS_ALLOWED_ORIGINS`: default `http://localhost:3000`
 - `RATE_LIMIT_CAPACITY`: default `120`
 - `RATE_LIMIT_REFILL_PER_MINUTE`: default `120`
 
-You can provide env values to Docker via `./.env`:
+You can provide env values to Docker via `./.env` (gitignored):
 
 ```bash
+JWT_SECRET=paste-the-output-of-openssl-rand-base64-32
 GOOGLE_CLIENT_ID=your-google-client-id
 CORS_ALLOWED_ORIGINS=http://localhost:3000
 ```

@@ -79,7 +79,8 @@ No business rules in resolvers, no DynamoDB calls outside repositories.
 - **Auth**: JWT bearer tokens (`JwtService`), Google ID token check (`GoogleService`), BCrypt passwords.
 - **Rate limit**: `RateLimitingFilter`, per client IP, configured by `security.rate-limit.*`.
 - Config in `application.yml` with `${ENV_VAR:default}` placeholders; document every new variable in the README.
-  Never commit a real secret in `application.yml` or code.
+  Never commit a real secret in `application.yml` or code, and give secrets no default: `JWT_SECRET` has none on
+  purpose, and `JwtService` refuses to start without a Base64 key of at least 32 bytes.
 
 ## Tests
 
