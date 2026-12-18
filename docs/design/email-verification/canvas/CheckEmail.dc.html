@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Check your email</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.t{--bg:#fbfbfa;--card:#ffffff;--fg:#37352f;--muted:#787774;--border:#ebebea;--input:#dcdcd8;--primary:#2e6fd1;--primary-fg:#ffffff;--accent:#f4f4f2;--success:#2f8a63;--success-soft:#e9f4ee;--warning:#b7791f;--warning-soft:#fdf5e6;--destructive:#c4443a;--destructive-soft:#fbecea;container-type:inline-size;font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--fg)}
+.t.dark{--bg:#1f1f1f;--card:#262626;--fg:#d9d9d9;--muted:#a6a6a6;--border:rgba(255,255,255,.09);--input:rgba(255,255,255,.14);--primary:#5e9be6;--primary-fg:#1f1f1f;--accent:#2a2a2a;--success:#5fb58c;--success-soft:rgba(95,181,140,.14);--warning:#e9b949;--warning-soft:rgba(233,185,73,.12);--destructive:#e46f62;--destructive-soft:rgba(228,111,98,.14)}
+a{color:var(--fg)}a:hover{color:var(--primary)}
+.shell{box-sizing:border-box;min-height:inherit;display:flex;background:var(--bg)}
+.brand{display:none}
+.main{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:48px 24px}
+.card{width:100%;max-width:448px;box-sizing:border-box;background:var(--card);border:1px solid var(--border);border-radius:10px;box-shadow:0 1px 2px rgba(0,0,0,.05);padding:32px;display:flex;flex-direction:column;gap:20px}
+.btn{height:40px}.inp{height:36px}
+.row{display:flex;justify-content:space-between;gap:12px}
+@container (max-width: 639px){.shell{background:var(--card)}.main{justify-content:flex-start;padding:16px 20px 32px}.card{max-width:none;border:0;box-shadow:none;border-radius:0;padding:0}.btn{height:44px}.inp{height:44px}.row{flex-direction:column;align-items:center;gap:16px}.chip{font-size:11px!important}}
+@container (min-width: 1024px){.brand{display:flex;flex:0 0 44%;box-sizing:border-box;flex-direction:column;justify-content:center;gap:40px;padding:64px;background:var(--accent);border-right:1px solid var(--border)}.main{padding:48px}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){.spin{animation:none!important}}
+</style>
+</helmet>
+<div class="t {{themeClass}}" style="width: 100%; min-height: 1024px">
+<div class="shell">
+<aside class="brand">
+<div style="display: flex; align-items: center; gap: 12px"><div style="width: 36px; height: 36px; flex: none; border-radius: 10px; background: var(--fg); color: var(--card); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 16px" aria-hidden="true">N</div><span style="font-size: 18px; font-weight: 600">Notiq</span></div>
+<div style="display: flex; flex-direction: column; gap: 12px; max-width: 440px">
+<h2 style="margin: 0; font-size: 36px; line-height: 44px; font-weight: 600; letter-spacing: -0.01em">Your notes, docs and wikis in one place.</h2>
+<p style="margin: 0; font-size: 16px; line-height: 24px; color: var(--muted)">Three quick steps and you’re in.</p>
+</div>
+<ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 20px"><li aria-label="Create your account, done" style="display: flex; gap: 14px; align-items: flex-start"><span style="width: 32px; height: 32px; flex: none; border-radius: 999px; background: var(--success); color: var(--card); display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5 10 17 19 7"></path></svg></span><span style="display: flex; flex-direction: column; gap: 2px; padding-top: 5px"><b style="font-size: 15px; line-height: 22px; font-weight: 600">Create your account</b><span style="font-size: 14px; line-height: 20px; color: var(--muted)">Name, email and password</span></span></li><li aria-current="step" aria-label="Verify your email, current step" style="display: flex; gap: 14px; align-items: flex-start"><span style="width: 32px; height: 32px; flex: none; box-sizing: border-box; border-radius: 999px; border: 2px solid var(--primary); color: var(--primary); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600">2</span><span style="display: flex; flex-direction: column; gap: 2px; padding-top: 5px"><b style="font-size: 15px; line-height: 22px; font-weight: 600">Verify your email</b><span style="font-size: 14px; line-height: 20px; color: var(--muted)">Open the link we sent you</span></span></li><li aria-label="Start writing, to do" style="display: flex; gap: 14px; align-items: flex-start"><span style="width: 32px; height: 32px; flex: none; box-sizing: border-box; border-radius: 999px; border: 1px solid var(--input); color: var(--muted); display: flex; align-items: center; justify-content: center; font-size: 14px">3</span><span style="display: flex; flex-direction: column; gap: 2px; padding-top: 5px"><b style="font-size: 15px; line-height: 22px; font-weight: 600">Start writing</b><span style="font-size: 14px; line-height: 20px; color: var(--muted)">Your workspace is ready</span></span></li></ol>
+</aside>
+<main class="main">
+<div class="chip" style="max-width: 100%; box-sizing: border-box; margin-bottom: 16px; font: 12px/16px ui-monospace,SFMono-Regular,Menlo,monospace; color: var(--muted); background: var(--card); border: 1px solid var(--border); border-radius: 999px; padding: 4px 12px; overflow-wrap: anywhere; text-align: center">/auth/check-email?email=an.nguyen%40example.com</div>
+<div class="card">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center">
+<div style="width: 56px; height: 56px; border-radius: 999px; background: var(--accent); color: var(--fg); display: flex; align-items: center; justify-content: center" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="m3 7 9 6 9-6"></path></svg></div>
+<h1 style="margin: 8px 0 0; font-size: 24px; line-height: 32px; font-weight: 600">Check your email</h1>
+<p style="margin: 0; font-size: 14px; line-height: 20px; color: var(--muted)">We sent a verification link to <b style="color: var(--fg); font-weight: 600; overflow-wrap: anywhere">an.nguyen@example.com</b>. Open it within 24 hours to activate your account.</p>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<button type="button" class="btn" disabled style="display: flex; align-items: center; justify-content: center; gap: 8px; box-sizing: border-box; padding: 0 16px; border-radius: 8px; font-size: 14px; font-weight: 500; text-decoration: none; cursor: pointer; background: var(--card); color: var(--fg); border: 1px solid var(--input); width: 100%; opacity: .5; cursor: default"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg> Resend email in 42s</button>
+<p role="status" style="margin: 0; text-align: center; font-size: 13px; line-height: 18px; color: var(--muted)">Can’t find it? Check spam or promotions.</p>
+</div>
+<div style="height: 1px; background: var(--border)"></div>
+<div class="row">
+<a href="Main.dc.html" style="font-size: 14px; font-weight: 500; color: var(--fg); text-underline-offset: 4px">Use a different email</a>
+<a href="SignIn.dc.html" style="font-size: 14px; font-weight: 500; color: var(--fg); text-underline-offset: 4px">Back to sign in</a>
+</div>
+</div><div style="margin-top: 16px; font-size: 12px; line-height: 16px; color: var(--muted); text-align: center">Prototype: <a href="Email.dc.html" style="color: var(--muted)">open the email</a> · <a href="CheckEmailResend.dc.html" style="color: var(--muted)">cooldown over</a></div>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":768,"height":1024}}'>
+class Component extends DCLogic {
+renderVals() {
+return { themeClass: this.props.dark ? 'dark' : '' };
+}
+}
+</script>
+</body>
+</html>
