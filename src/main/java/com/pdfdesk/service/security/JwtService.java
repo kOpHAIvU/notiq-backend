@@ -11,7 +11,7 @@ import org.springframework.stereotype.Service;
 @Slf4j
 @Service
 public class JwtService {
-  private final String SECRET = "c2VjcmV0LWtleS1zZWNyZXQta2V5LXNlY3JldC1rZXktMTIzNDU2";
+  private static final String SECRET = "c2VjcmV0LWtleS1zZWNyZXQta2V5LXNlY3JldC1rZXktMTIzNDU2";
   private final SecretKey key = Keys.hmacShaKeyFor(java.util.Base64.getUrlDecoder().decode(SECRET));
 
   public String generateToken(User user) {

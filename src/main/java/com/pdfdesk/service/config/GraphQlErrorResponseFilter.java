@@ -126,7 +126,9 @@ public class GraphQlErrorResponseFilter extends OncePerRequestFilter {
     }
 
     byte[] getContent() throws IOException {
-      if (writer != null) writer.flush();
+      if (writer != null) {
+        writer.flush();
+      }
       return buffer.toByteArray();
     }
   }
