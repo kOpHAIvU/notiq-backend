@@ -80,9 +80,27 @@ CORS_ALLOWED_ORIGINS=http://localhost:3000
 ## Useful commands
 
 ```bash
-./mvnw test
+./mvnw test                 # unit tests
+./mvnw verify               # tests + format check + lint + package (what CI runs)
+./mvnw spotless:apply       # format code (google-java-format)
+./mvnw checkstyle:check     # lint only
 ./mvnw -DskipTests package
 ```
+
+## Code quality
+
+- **Formatting**: [Spotless](https://github.com/diffplug/spotless) with google-java-format (2-space indent).
+  Run `./mvnw spotless:apply` before committing; CI fails on unformatted code.
+- **Lint**: Checkstyle, rules in `config/checkstyle/checkstyle.xml` (unused/star imports, braces, naming,
+  likely bugs). Formatting rules are left to Spotless.
+- **Tests**: JUnit 5 + Mockito + AssertJ under `src/test/java`, mirroring the main package layout. Unit tests
+  mock repositories, so they need no Redis, Kafka or DynamoDB.
+- **Coverage**: JaCoCo report at `target/site/jacoco/index.html` after `./mvnw verify`.
+- **Build JDK**: 21 (the code targets Java 17 via `maven.compiler.release`).
+
+## CI
+
+`.github/workflows/ci.yml` runs `./mvnw verify` on every pull request.
 
 ## Notes
 
