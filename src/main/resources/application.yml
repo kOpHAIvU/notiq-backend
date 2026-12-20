@@ -13,6 +13,11 @@ spring:
     graphiql:
       enabled: true
 
+pages:
+  trash:
+    retention: ${PAGES_TRASH_RETENTION:30d}
+    purge-cron: "${PAGES_TRASH_PURGE_CRON:0 30 3 * * *}"
+
 server:
   port: 8080
 
