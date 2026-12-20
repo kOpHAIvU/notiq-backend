@@ -7,15 +7,27 @@ Backend service for **Notiq**, a Notion-inspired workspace app for creating, org
 
 ## What this service does
 
-Sign-in and sign-up for Notiq, over a **GraphQL API** (`/graphql`):
+Sign-in, sign-up and the page tree for Notiq, over a **GraphQL API** (`/graphql`).
+
+Accounts:
 
 - `register(fullName, email, password)`: create an email/password account
 - `login(email, password)`: email/password sign-in
 - `loginWithGoogle(idToken)`: **Google** sign-in; creates the account on first use
 - `getCurrentUser`: the user behind the `Authorization: Bearer <token>` header
 
-All three mutations return a JWT and the user. Accounts are stored in **DynamoDB** (`users` table). Requests are
-rate limited per client IP.
+All three mutations return a JWT and the user.
+
+Pages (all need the bearer token; another user's page looks like a missing one):
+
+- Read: `pages(parentId)`, `page(id)`, `favorites`, `recentPages`, `searchPages`, `trashedPages`
+- Write: `createPage`, `updatePage`, `movePage`, `duplicatePage`, `markPageOpened`, `trashPage`, `restorePage`,
+  `deletePageForever`
+- A daily job deletes pages that have been in Trash for 30 days
+
+The rules and error codes are in [`docs/specs/pages-api.md`](docs/specs/pages-api.md).
+
+Data is stored in **DynamoDB** (`users`, `pages` and `page_contents` tables). Requests are rate limited per client IP.
 
 ## Tech stack
 
@@ -68,6 +80,8 @@ Optional environment variables:
 - `CORS_ALLOWED_ORIGINS`: default `http://localhost:3000`
 - `RATE_LIMIT_CAPACITY`: default `120`
 - `RATE_LIMIT_REFILL_PER_MINUTE`: default `120`
+- `PAGES_TRASH_RETENTION`: how long pages stay in Trash, default `30d`
+- `PAGES_TRASH_PURGE_CRON`: when the purge runs, Spring cron in the server's time zone, default `0 30 3 * * *`
 
 Start from the example file, which lists every variable with its default and what it does, then fill in
 `JWT_SECRET` (and `GOOGLE_CLIENT_ID` for Google sign-in). `docker compose` reads `./.env` (gitignored):
@@ -112,5 +126,6 @@ CORS_ALLOWED_ORIGINS=http://localhost:3000
 ## Notes
 
 - LocalStack emulates DynamoDB for local testing.
-- Table bootstrap logic is in `localstack/init-dynamodb.sh`.
+- Table bootstrap logic is in `localstack/init-dynamodb.sh`. It runs when LocalStack starts, so restart LocalStack
+  after pulling a change that adds a table.
 - Default backend port is `8080`.
