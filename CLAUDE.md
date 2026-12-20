@@ -19,7 +19,7 @@ usually need a matching change there.
 ./mvnw test               # unit tests only
 ./mvnw spotless:apply     # format (google-java-format)
 ./mvnw checkstyle:check   # lint only
-docker compose up --build # app + LocalStack (needs .env from .env.example, JWT_SECRET set)
+docker compose up --build # app + LocalStack
 ```
 
 Run `./mvnw spotless:apply` and then `./mvnw verify` before finishing any Java change.
@@ -55,8 +55,6 @@ skills (`spring-boot`, `testing-patterns`, …), which assume JPA, REST, Java 21
   `src/constants/authErrors.ts`.
 - Schema and resolver change in the same commit.
 - New table or GSI → add it to `localstack/init-dynamodb.sh` in the same change.
-- New env var → `application.yml` as `${VAR:default}`, plus `README.md` and `.env.example`. Secrets get no
-  default and are never committed.
 - Tests: JUnit 5 + Mockito + AssertJ unit tests mirroring the main package; no DynamoDB or network needed.
   Integration tests only when asked.
 
