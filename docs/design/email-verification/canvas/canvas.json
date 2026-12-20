@@ -1,0 +1,380 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-18T04:08:37Z"
+ },
+ "title": "Notiq login flow with email verification",
+ "launch": {
+  "view": "canvas",
+  "page": "desktop"
+ },
+ "pages": [
+  {
+   "id": "desktop",
+   "name": "Desktop ≥ 1024"
+  },
+  {
+   "id": "tablet",
+   "name": "Tablet 640–1023"
+  },
+  {
+   "id": "mobile",
+   "name": "Mobile < 640"
+  },
+  {
+   "id": "backend",
+   "name": "Backend pipeline"
+  }
+ ],
+ "boards": {
+  "MainDesktop.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1280,
+   "h": 940,
+   "title": "1 · Sign up · desktop",
+   "is_interactive": true,
+   "page": "desktop"
+  },
+  "CheckEmailDesktop.dc.html": {
+   "x": 1360,
+   "y": 0,
+   "w": 1280,
+   "h": 832,
+   "title": "2 · Check your email · desktop",
+   "is_interactive": true,
+   "page": "desktop"
+  },
+  "CheckEmailResendDesktop.dc.html": {
+   "x": 2720,
+   "y": 0,
+   "w": 1280,
+   "h": 832,
+   "title": "2b · Resend available · desktop",
+   "is_interactive": true,
+   "page": "desktop"
+  },
+  "EmailDesktop.dc.html": {
+   "x": 0,
+   "y": 1060,
+   "w": 1280,
+   "h": 832,
+   "title": "3 · Verification email · desktop",
+   "is_interactive": true,
+   "page": "desktop"
+  },
+  "VerifyingDesktop.dc.html": {
+   "x": 1360,
+   "y": 1060,
+   "w": 1280,
+   "h": 832,
+   "title": "4 · Verifying · desktop",
+   "is_interactive": true,
+   "page": "desktop"
+  },
+  "VerifiedDesktop.dc.html": {
+   "x": 2720,
+   "y": 1060,
+   "w": 1280,
+   "h": 832,
+   "title": "5a · Verified, signed in · desktop",
+   "is_interactive": true,
+   "page": "desktop"
+  },
+  "LinkExpiredDesktop.dc.html": {
+   "x": 0,
+   "y": 2012,
+   "w": 1280,
+   "h": 832,
+   "title": "5b · Link expired or used · desktop",
+   "is_interactive": true,
+   "page": "desktop"
+  },
+  "SignInDesktop.dc.html": {
+   "x": 1360,
+   "y": 2012,
+   "w": 1280,
+   "h": 832,
+   "title": "6 · Sign in · desktop",
+   "is_interactive": true,
+   "page": "desktop"
+  },
+  "SignInUnverifiedDesktop.dc.html": {
+   "x": 2720,
+   "y": 2012,
+   "w": 1280,
+   "h": 832,
+   "title": "6b · Sign in, not verified · desktop",
+   "is_interactive": true,
+   "page": "desktop"
+  },
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 768,
+   "h": 1024,
+   "title": "1 · Sign up · tablet",
+   "is_interactive": true,
+   "page": "tablet"
+  },
+  "CheckEmail.dc.html": {
+   "x": 848,
+   "y": 0,
+   "w": 768,
+   "h": 1024,
+   "title": "2 · Check your email · tablet",
+   "is_interactive": true,
+   "page": "tablet"
+  },
+  "CheckEmailResend.dc.html": {
+   "x": 1696,
+   "y": 0,
+   "w": 768,
+   "h": 1024,
+   "title": "2b · Resend available · tablet",
+   "is_interactive": true,
+   "page": "tablet"
+  },
+  "Email.dc.html": {
+   "x": 0,
+   "y": 1144,
+   "w": 768,
+   "h": 1024,
+   "title": "3 · Verification email · tablet",
+   "is_interactive": true,
+   "page": "tablet"
+  },
+  "Verifying.dc.html": {
+   "x": 848,
+   "y": 1144,
+   "w": 768,
+   "h": 1024,
+   "title": "4 · Verifying · tablet",
+   "is_interactive": true,
+   "page": "tablet"
+  },
+  "Verified.dc.html": {
+   "x": 1696,
+   "y": 1144,
+   "w": 768,
+   "h": 1024,
+   "title": "5a · Verified, signed in · tablet",
+   "is_interactive": true,
+   "page": "tablet"
+  },
+  "LinkExpired.dc.html": {
+   "x": 0,
+   "y": 2288,
+   "w": 768,
+   "h": 1024,
+   "title": "5b · Link expired or used · tablet",
+   "is_interactive": true,
+   "page": "tablet"
+  },
+  "SignIn.dc.html": {
+   "x": 848,
+   "y": 2288,
+   "w": 768,
+   "h": 1024,
+   "title": "6 · Sign in · tablet",
+   "is_interactive": true,
+   "page": "tablet"
+  },
+  "SignInUnverified.dc.html": {
+   "x": 1696,
+   "y": 2288,
+   "w": 768,
+   "h": 1024,
+   "title": "6b · Sign in, not verified · tablet",
+   "is_interactive": true,
+   "page": "tablet"
+  },
+  "MainMobile.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 375,
+   "h": 940,
+   "title": "1 · Sign up · mobile",
+   "is_interactive": true,
+   "page": "mobile"
+  },
+  "CheckEmailMobile.dc.html": {
+   "x": 455,
+   "y": 0,
+   "w": 375,
+   "h": 812,
+   "title": "2 · Check your email · mobile",
+   "is_interactive": true,
+   "page": "mobile"
+  },
+  "CheckEmailResendMobile.dc.html": {
+   "x": 910,
+   "y": 0,
+   "w": 375,
+   "h": 812,
+   "title": "2b · Resend available · mobile",
+   "is_interactive": true,
+   "page": "mobile"
+  },
+  "EmailMobile.dc.html": {
+   "x": 1365,
+   "y": 0,
+   "w": 375,
+   "h": 812,
+   "title": "3 · Verification email · mobile",
+   "is_interactive": true,
+   "page": "mobile"
+  },
+  "VerifyingMobile.dc.html": {
+   "x": 1820,
+   "y": 0,
+   "w": 375,
+   "h": 812,
+   "title": "4 · Verifying · mobile",
+   "is_interactive": true,
+   "page": "mobile"
+  },
+  "VerifiedMobile.dc.html": {
+   "x": 2275,
+   "y": 0,
+   "w": 375,
+   "h": 812,
+   "title": "5a · Verified, signed in · mobile",
+   "is_interactive": true,
+   "page": "mobile"
+  },
+  "LinkExpiredMobile.dc.html": {
+   "x": 2730,
+   "y": 0,
+   "w": 375,
+   "h": 812,
+   "title": "5b · Link expired or used · mobile",
+   "is_interactive": true,
+   "page": "mobile"
+  },
+  "SignInMobile.dc.html": {
+   "x": 3185,
+   "y": 0,
+   "w": 375,
+   "h": 812,
+   "title": "6 · Sign in · mobile",
+   "is_interactive": true,
+   "page": "mobile"
+  },
+  "SignInUnverifiedMobile.dc.html": {
+   "x": 3640,
+   "y": 0,
+   "w": 375,
+   "h": 900,
+   "title": "6b · Sign in, not verified · mobile",
+   "is_interactive": true,
+   "page": "mobile"
+  },
+  "Pipeline.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 2048,
+   "h": 720,
+   "title": "Backend · RabbitMQ pipeline",
+   "page": "backend"
+  }
+ },
+ "order": [
+  "MainDesktop.dc.html",
+  "CheckEmailDesktop.dc.html",
+  "CheckEmailResendDesktop.dc.html",
+  "EmailDesktop.dc.html",
+  "VerifyingDesktop.dc.html",
+  "VerifiedDesktop.dc.html",
+  "LinkExpiredDesktop.dc.html",
+  "SignInDesktop.dc.html",
+  "SignInUnverifiedDesktop.dc.html",
+  "Main.dc.html",
+  "CheckEmail.dc.html",
+  "CheckEmailResend.dc.html",
+  "Email.dc.html",
+  "Verifying.dc.html",
+  "Verified.dc.html",
+  "LinkExpired.dc.html",
+  "SignIn.dc.html",
+  "SignInUnverified.dc.html",
+  "MainMobile.dc.html",
+  "CheckEmailMobile.dc.html",
+  "CheckEmailResendMobile.dc.html",
+  "EmailMobile.dc.html",
+  "VerifyingMobile.dc.html",
+  "VerifiedMobile.dc.html",
+  "LinkExpiredMobile.dc.html",
+  "SignInMobile.dc.html",
+  "SignInUnverifiedMobile.dc.html",
+  "Pipeline.dc.html"
+ ],
+ "notes": {
+  "t-desktop": {
+   "x": 0,
+   "y": -300,
+   "text": "Sign up → verify email → signed in · Desktop",
+   "kind": "title1",
+   "maxW": 4000,
+   "page": "desktop"
+  },
+  "s-desktop": {
+   "x": 4120,
+   "y": 0,
+   "w": 400,
+   "fill": "blue",
+   "text": "Desktop · lg ≥ 1024 px (designed at 1280)\n• Split layout: brand panel 44% (bg-accent, border-r) + form column.\n• Panel shows the 3-step progress: Create account → Verify email → Start writing.\n• Card max-w-md (448), centered in its column.\n• Tailwind: hidden lg:flex lg:basis-[44%] on the panel.",
+   "page": "desktop"
+  },
+  "t-tablet": {
+   "x": 0,
+   "y": -300,
+   "text": "Sign up → verify email → signed in · Tablet",
+   "kind": "title1",
+   "maxW": 2464,
+   "page": "tablet"
+  },
+  "s-tablet": {
+   "x": 2584,
+   "y": 0,
+   "w": 400,
+   "fill": "blue",
+   "text": "Tablet · sm/md 640–1023 px (designed at 768)\n• No brand panel. Centered Card, max-w-md (448), bg-muted/40 page.\n• Buttons 40 px, inputs 36 px (dsys defaults).\n• Same as today's AuthLayout.",
+   "page": "tablet"
+  },
+  "t-mobile": {
+   "x": 0,
+   "y": -300,
+   "text": "Sign up → verify email → signed in · Mobile",
+   "kind": "title1",
+   "maxW": 4015,
+   "page": "mobile"
+  },
+  "s-mobile": {
+   "x": 4135,
+   "y": 0,
+   "w": 400,
+   "fill": "blue",
+   "text": "Mobile · < 640 px (designed at 375)\n• Card dissolves: no border, shadow or radius; page bg = card bg; 20 px side padding; content starts at the top.\n• Touch targets 44 px (Button size=lg, Input h-11); input text 16 px so iOS doesn't zoom.\n• Two-link rows stack vertically; long emails wrap.\n• Toaster bottom-center.",
+   "page": "mobile"
+  },
+  "t-backend": {
+   "x": 0,
+   "y": -300,
+   "text": "How the email gets sent",
+   "kind": "title1",
+   "maxW": 2048,
+   "page": "backend"
+  },
+  "s-rules": {
+   "x": 4120,
+   "y": 720,
+   "w": 360,
+   "fill": "blue",
+   "text": "Rules\n• Built only from @vulh/dsys: Card, Field/Input, PasswordInput, Button (default / outline / link), Alert warning, Spinner, Toaster.\n• Sign-in is blocked until the email is verified (error 106).\n• Google accounts are verified by Google and skip this flow.\n• Resend: 60s cooldown, 5 per hour, same answer whether or not the email exists.\n• Each artboard has a Dark tweak and reflows at any width (container queries): open one full window and resize.",
+   "page": "desktop"
+  }
+ },
+ "designSystems": []
+}
