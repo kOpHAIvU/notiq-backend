@@ -69,7 +69,14 @@ Optional environment variables:
 - `RATE_LIMIT_CAPACITY`: default `120`
 - `RATE_LIMIT_REFILL_PER_MINUTE`: default `120`
 
-You can provide env values to Docker via `./.env` (gitignored):
+Start from the example file, which lists every variable with its default and what it does, then fill in
+`JWT_SECRET` (and `GOOGLE_CLIENT_ID` for Google sign-in). `docker compose` reads `./.env` (gitignored):
+
+```bash
+cp .env.example .env
+```
+
+The minimum:
 
 ```bash
 JWT_SECRET=paste-the-output-of-openssl-rand-base64-32
