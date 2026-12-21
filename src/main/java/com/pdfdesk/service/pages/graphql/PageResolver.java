@@ -8,6 +8,7 @@ import com.pdfdesk.service.pages.service.PageService;
 import com.pdfdesk.service.pages.service.PageTreeService;
 import com.pdfdesk.service.security.CurrentUserProvider;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.graphql.data.method.annotation.Argument;
@@ -104,10 +105,10 @@ public class PageResolver {
     return Page.ROOT.equals(page.getParentId()) ? null : page.getParentId();
   }
 
-  /** Always null until the assets feature (docs/specs/image-upload-s3.md) can sign URLs. */
-  @SchemaMapping
-  public String coverUrl(Page page) {
-    return null;
+  /** A map, because a batch mapping that returns a list fails on null elements. */
+  @BatchMapping
+  public Map<Page, String> coverUrl(List<Page> pages) {
+    return pageService.coverUrls(pages);
   }
 
   @BatchMapping

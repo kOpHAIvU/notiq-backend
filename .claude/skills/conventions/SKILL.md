@@ -21,8 +21,8 @@ Recorded decision: **layered**, one Spring Boot service, no CQRS or Event Sourci
 dialog from the generic `conventions` skill; it is already decided.
 
 The service is scoped to **authentication** (email/password sign-up and sign-in, Google sign-in,
-`getCurrentUser`) and **pages** (tree, favorites, trash, title search; `docs/specs/pages-api.md`). Sharing,
-permissions, billing, Kafka and Redis were removed on purpose; don't reintroduce them unless the user asks.
+`getCurrentUser`), **pages** (tree, favorites, trash, title search; `docs/specs/pages-api.md`) and **image
+uploads** (`docs/specs/image-upload-s3.md`). Sharing, permissions, billing, Kafka and Redis were removed on purpose; don't reintroduce them unless the user asks.
 
 Package layout under `com.pdfdesk.service`, one folder per feature:
 
@@ -38,9 +38,10 @@ Package layout under `com.pdfdesk.service`, one folder per feature:
 ```
 
 Features today: `auth/` (login, register, Google), `users/` (model, repository, `getCurrentUser`), `google/`
-(ID token check), `pages/` (page tree, trash purge job), `content/` (the `page_contents` item, no API yet). Shared code: `config/` (Spring config, exception handler, filters), `security/` (JWT, current
+(ID token check), `pages/` (page tree, trash purge job), `content/` (the `page_contents` item, no API yet), `assets/` (image uploads to S3;
+only `storage/ImageStorage` talks to S3). Shared code: `config/` (Spring config, exception handler, filters), `security/` (JWT, current
 user, rate limit). Error codes for auth live in `com.pdfdesk.constants.AuthErrorCode`; newer features keep theirs
-in `exception/` (`PageErrorCode`).
+in `exception/` (`PageErrorCode`, `UploadErrorCode`).
 
 Flow: resolver → service → repository. Resolvers get the user with `CurrentUserProvider` and call one service.
 No business rules in resolvers, no DynamoDB calls outside repositories.
