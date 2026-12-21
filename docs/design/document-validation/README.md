@@ -12,7 +12,7 @@ flowchart TD
   D -->|no| E1
   D -->|yes| F["drop unknown keys, props, styles"]
   F --> G{"URL safe? notiq-asset:// or https://"}
-  G -->|no| H["image url = empty / link → plain text, count sanitised"]
+  G -->|no| H["image url = empty / link → plain text, count removed values"]
   G -->|yes| I["keep"]
   H --> J{"depth ≤ 20, blocks ≤ 10 000, text ≤ 1 M chars"}
   I --> J
