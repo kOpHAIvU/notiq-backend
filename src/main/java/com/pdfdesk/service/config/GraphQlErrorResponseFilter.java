@@ -1,5 +1,6 @@
 package com.pdfdesk.service.config;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.FilterChain;
@@ -64,14 +65,17 @@ public class GraphQlErrorResponseFilter extends OncePerRequestFilter {
       response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
       response.setContentType(MediaType.APPLICATION_JSON_VALUE);
       response.setCharacterEncoding(StandardCharsets.UTF_8.name());
-      String out = objectMapper.writeValueAsString(new ErrorBody(code, message));
+      String out =
+          objectMapper.writeValueAsString(new ErrorBody(code, message, first.get("extensions")));
       response.getOutputStream().write(out.getBytes(StandardCharsets.UTF_8));
     } catch (Exception e) {
       response.getOutputStream().write(body);
     }
   }
 
-  private record ErrorBody(String code, String message) {}
+  /** {@code extensions} carries details such as an upload limit; left out when there are none. */
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  private record ErrorBody(String code, String message, JsonNode extensions) {}
 
   private static final class ByteArrayResponseWrapper extends HttpServletResponseWrapper {
     private final ByteArrayOutputStream buffer = new ByteArrayOutputStream();

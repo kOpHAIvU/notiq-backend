@@ -8,6 +8,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -15,6 +16,9 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import com.pdfdesk.service.assets.dto.AssetUrl;
+import com.pdfdesk.service.assets.service.AssetCleanupService;
+import com.pdfdesk.service.assets.service.AssetUrlService;
 import com.pdfdesk.service.content.model.PageContent;
 import com.pdfdesk.service.content.repository.PageContentRepository;
 import com.pdfdesk.service.pages.dto.CreatePageInput;
@@ -26,6 +30,7 @@ import com.pdfdesk.service.pages.model.PageIconType;
 import com.pdfdesk.service.pages.repository.PageRepository;
 import com.pdfdesk.service.pages.repository.PageUpdate;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.BeforeEach;
@@ -33,6 +38,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.graphql.data.ArgumentValue;
@@ -44,6 +50,8 @@ class PageServiceTest {
 
   @Mock private PageRepository repository;
   @Mock private PageContentRepository contentRepository;
+  @Mock private AssetUrlService assetUrls;
+  @Mock private AssetCleanupService assetCleanup;
   @Captor private ArgumentCaptor<Page> createdPage;
   @Captor private ArgumentCaptor<PageContent> createdContent;
   @Captor private ArgumentCaptor<PageUpdate> update;
@@ -55,7 +63,11 @@ class PageServiceTest {
     PageGuard guard = new PageGuard(repository);
     service =
         new PageService(
-            repository, contentRepository, new PageTreeService(repository, guard), guard);
+            repository,
+            contentRepository,
+            new PageTreeService(repository, guard, assetCleanup),
+            guard,
+            assetUrls);
   }
 
   private Page stored(Page page) {
@@ -226,15 +238,43 @@ class PageServiceTest {
   }
 
   @Test
-  void assetsAreRefusedUntilTheyExist() {
+  void coverAndIconTakeAReadyAsset() {
     stored(page("p", Page.ROOT));
+    when(assetUrls.requireReady(ME, "asset-1")).thenReturn("asset-1");
 
-    assertThatThrownBy(() -> service.update(ME, "p", cover("asset-1")))
+    service.update(ME, "p", cover("asset-1"));
+    service.update(ME, "p", icon(new PageIconInput(PageIconType.ASSET, "asset-1")));
+
+    verify(repository, times(2)).updateActive(eq(ME), eq("p"), update.capture());
+    assertThat(update.getAllValues().get(0).toString())
+        .contains("coverAssetId=AttributeValue(S=asset-1)");
+    assertThat(update.getAllValues().get(1).toString()).contains("icon=", "asset-1");
+  }
+
+  @Test
+  void coverAndIconRefuseOtherAssets() {
+    stored(page("p", Page.ROOT));
+    when(assetUrls.requireReady(ME, "nope")).thenThrow(new IllegalArgumentException("Unknown"));
+
+    assertThatThrownBy(() -> service.update(ME, "p", cover("nope")))
         .isInstanceOf(IllegalArgumentException.class);
     assertThatThrownBy(
-            () -> service.update(ME, "p", icon(new PageIconInput(PageIconType.ASSET, "asset-1"))))
+            () -> service.update(ME, "p", icon(new PageIconInput(PageIconType.ASSET, "nope"))))
         .isInstanceOf(IllegalArgumentException.class);
     verify(repository, never()).updateActive(any(), any(), any());
+  }
+
+  @Test
+  void coverUrlsFollowThePagesInOneLookup() {
+    Page gone = page("gone", Page.ROOT);
+    gone.setCoverAssetId("deleted");
+    Page covered = page("covered", Page.ROOT);
+    covered.setCoverAssetId("asset-1");
+    when(assetUrls.sign(ME, List.of("deleted", "asset-1")))
+        .thenReturn(List.of(new AssetUrl("asset-1", "https://signed", "later")));
+
+    assertThat(service.coverUrls(List.of(gone, page("plain", Page.ROOT), covered)))
+        .isEqualTo(Map.of(covered, "https://signed"));
   }
 
   @Test
@@ -257,6 +297,19 @@ class PageServiceTest {
     assertThat(createdContent.getValue().getPageId()).isEqualTo(copy.getId());
     assertThat(createdContent.getValue().getVersion()).isZero();
     assertThat(createdContent.getValue().getBlocks().asUtf8String()).isEqualTo("document");
+  }
+
+  @Test
+  void duplicateProtectsTheSharedImagesBeforeTheCopyExists() {
+    stored(page("p", Page.ROOT));
+    when(repository.create(any(), any())).thenReturn(true);
+
+    service.duplicate(ME, "p");
+
+    InOrder order = inOrder(repository);
+    order.verify(repository).updateActive(eq(ME), eq("p"), update.capture());
+    order.verify(repository).create(any(), any());
+    assertThat(update.getValue().toString()).contains("assetsSharedAt=AttributeValue(S=");
   }
 
   @Test

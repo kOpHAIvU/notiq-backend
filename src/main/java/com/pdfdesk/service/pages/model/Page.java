@@ -27,6 +27,10 @@ public class Page {
   private String titleSearch;
   private PageIcon icon;
   private String coverAssetId;
+
+  /** When the page was last duplicated: the copy shows the images uploaded before that too. */
+  private String assetsSharedAt;
+
   private Boolean isFavorite;
   private String favoritedAt;
   private Boolean hasChildren;

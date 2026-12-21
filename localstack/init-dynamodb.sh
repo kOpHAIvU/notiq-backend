@@ -37,3 +37,17 @@ awslocal dynamodb create-table \
   --attribute-definitions AttributeName=pageId,AttributeType=S \
   --key-schema AttributeName=pageId,KeyType=HASH \
   --billing-mode PAY_PER_REQUEST || true
+
+awslocal dynamodb create-table \
+  --table-name assets \
+  --attribute-definitions \
+    AttributeName=id,AttributeType=S \
+    AttributeName=pageId,AttributeType=S \
+    AttributeName=status,AttributeType=S \
+    AttributeName=pendingSince,AttributeType=S \
+  --key-schema AttributeName=id,KeyType=HASH \
+  --global-secondary-indexes '[
+    {"IndexName":"byPage","KeySchema":[{"AttributeName":"pageId","KeyType":"HASH"}],"Projection":{"ProjectionType":"ALL"}},
+    {"IndexName":"byStatusCreated","KeySchema":[{"AttributeName":"status","KeyType":"HASH"},{"AttributeName":"pendingSince","KeyType":"RANGE"}],"Projection":{"ProjectionType":"ALL"}}
+  ]' \
+  --billing-mode PAY_PER_REQUEST || true

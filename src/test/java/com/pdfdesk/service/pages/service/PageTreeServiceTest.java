@@ -9,6 +9,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
@@ -16,6 +17,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.pdfdesk.service.assets.service.AssetCleanupService;
 import com.pdfdesk.service.pages.dto.PageRef;
 import com.pdfdesk.service.pages.exception.PageException;
 import com.pdfdesk.service.pages.model.Page;
@@ -44,13 +46,14 @@ class PageTreeServiceTest {
       new PageUpdate().set("trashedAt", null).set("trashedRootId", null);
 
   @Mock private PageRepository repository;
+  @Mock private AssetCleanupService assetCleanup;
   @Captor private ArgumentCaptor<Map<String, PageUpdate>> updates;
 
   private PageTreeService service;
 
   @BeforeEach
   void setUp() {
-    service = new PageTreeService(repository, new PageGuard(repository));
+    service = new PageTreeService(repository, new PageGuard(repository), assetCleanup);
   }
 
   private Page stored(Page page) {
@@ -201,10 +204,11 @@ class PageTreeServiceTest {
   }
 
   @Test
-  void deleteForeverRemovesTheDeepestPagesFirst() {
+  void deleteForeverRemovesTheDeepestPagesFirstAndImagesBeforeTheirPage() {
     Page root = stored(trashed(page("p", Page.ROOT), "p"));
-    Page child = trashed(page("child", "p"), "p");
-    Page grandchild = trashed(page("grandchild", "child"), "p");
+    Page child = stored(trashed(page("child", "p"), "p"));
+    Page grandchild = stored(trashed(page("grandchild", "child"), "p"));
+    grandchild.setAssetsSharedAt("2026-12-01T00:00:00Z");
     when(repository.findCurrentChildren(ME, "p"))
         .thenReturn(List.of(child, trashed(page("earlier", "p"), "earlier")));
     when(repository.findCurrentChildren(ME, "child")).thenReturn(List.of(grandchild));
@@ -213,10 +217,36 @@ class PageTreeServiceTest {
 
     assertThat(service.deleteForever(ME, "p")).isEqualTo(3);
 
-    InOrder order = inOrder(repository);
+    InOrder order = inOrder(repository, assetCleanup);
+    order.verify(assetCleanup).deleteForPage("grandchild", "2026-12-01T00:00:00Z");
     order.verify(repository).delete(grandchild);
+    order.verify(assetCleanup).deleteForPage("child", null);
     order.verify(repository).delete(child);
+    order.verify(assetCleanup).deleteForPage("p", null);
     order.verify(repository).delete(root);
+  }
+
+  @Test
+  void deleteForeverKeepsImagesOfAPageRestoredMeanwhile() {
+    stored(trashed(page("p", Page.ROOT), "p"));
+    stored(page("child", "p"));
+    when(repository.findCurrentChildren(ME, "p"))
+        .thenReturn(List.of(trashed(page("child", "p"), "p")));
+    when(repository.findCurrentChildren(ME, "child")).thenReturn(List.of());
+
+    service.deleteForever(ME, "p");
+
+    verify(assetCleanup, never()).deleteForPage(eq("child"), any());
+  }
+
+  @Test
+  void aPageStaysUntilItsImagesAreGone() {
+    stored(trashed(page("p", Page.ROOT), "p"));
+    when(repository.findCurrentChildren(ME, "p")).thenReturn(List.of());
+    doThrow(new IllegalStateException("S3 is down")).when(assetCleanup).deleteForPage("p", null);
+
+    assertThatThrownBy(() -> service.deleteForever(ME, "p")).hasMessage("S3 is down");
+    verify(repository, never()).delete(any());
   }
 
   @Test
