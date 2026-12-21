@@ -1,5 +1,6 @@
 package com.pdfdesk.service.pages.service;
 
+import com.pdfdesk.service.assets.service.AssetCleanupService;
 import com.pdfdesk.service.pages.dto.PageRef;
 import com.pdfdesk.service.pages.exception.PageErrorCode;
 import com.pdfdesk.service.pages.exception.PageException;
@@ -33,6 +34,7 @@ public class PageTreeService {
 
   private final PageRepository pageRepository;
   private final PageGuard pageGuard;
+  private final AssetCleanupService assetCleanupService;
 
   public Page move(String ownerId, String id, String newParentId, String position) {
     PagePositions.validate(position);
@@ -149,7 +151,8 @@ public class PageTreeService {
   }
 
   /**
-   * Deletes the deepest pages first: if it stops halfway, the rest can still be found.
+   * Deletes the deepest pages first, and each page's images before the page: if it stops halfway,
+   * the rest can still be found.
    *
    * @return how many pages were deleted
    */
@@ -160,11 +163,25 @@ public class PageTreeService {
     pages.add(root);
     int deleted = 0;
     for (Page page : pages) {
+      if (!isUnchanged(page)) {
+        continue;
+      }
+      assetCleanupService.deleteForPage(page.getId(), page.getAssetsSharedAt());
       if (pageRepository.delete(page)) {
         deleted++;
       }
     }
     return deleted;
+  }
+
+  /**
+   * Images can't be brought back, so make sure the page wasn't restored or moved since the read.
+   */
+  private boolean isUnchanged(Page page) {
+    Page current = pageRepository.findById(page.getId());
+    return current != null
+        && current.getParentId().equals(page.getParentId())
+        && Objects.equals(current.getTrashedRootId(), page.getTrashedRootId());
   }
 
   /** Deletes everything trashed before {@code cutoff}; one failure doesn't stop the others. */

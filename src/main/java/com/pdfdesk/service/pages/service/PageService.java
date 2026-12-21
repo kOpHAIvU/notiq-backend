@@ -1,5 +1,7 @@
 package com.pdfdesk.service.pages.service;
 
+import com.pdfdesk.service.assets.dto.AssetUrl;
+import com.pdfdesk.service.assets.service.AssetUrlService;
 import com.pdfdesk.service.content.model.PageContent;
 import com.pdfdesk.service.content.repository.PageContentRepository;
 import com.pdfdesk.service.pages.dto.CreatePageInput;
@@ -15,10 +17,13 @@ import com.pdfdesk.service.pages.repository.PageUpdate;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -34,6 +39,7 @@ public class PageService {
   private final PageContentRepository contentRepository;
   private final PageTreeService pageTreeService;
   private final PageGuard pageGuard;
+  private final AssetUrlService assetUrlService;
 
   public List<Page> children(String ownerId, String parentId) {
     if (parentId == null) {
@@ -146,13 +152,13 @@ public class PageService {
                     .set("title", title)
                     .set("titleSearch", PageTitles.normalizeForSearch(title)));
     if (!input.icon().isOmitted()) {
-      update.icon(toIcon(input.icon().value()));
+      update.icon(toIcon(ownerId, input.icon().value()));
     }
     if (!input.coverAssetId().isOmitted()) {
-      if (input.coverAssetId().value() != null) {
-        throw assetNotReady();
-      }
-      update.set("coverAssetId", null);
+      String coverAssetId = input.coverAssetId().value();
+      update.set(
+          "coverAssetId",
+          coverAssetId == null ? null : assetUrlService.requireReady(ownerId, coverAssetId));
     }
     input
         .isFavorite()
@@ -169,12 +175,12 @@ public class PageService {
     return pageGuard.updateActive(ownerId, id, update.set("updatedAt", now));
   }
 
-  private static PageIcon toIcon(PageIconInput input) {
+  private PageIcon toIcon(String ownerId, PageIconInput input) {
     if (input == null) {
       return null;
     }
     if (input.type() == PageIconType.ASSET) {
-      throw assetNotReady();
+      assetUrlService.requireReady(ownerId, input.value());
     }
     if (input.value().isBlank() || input.value().length() > MAX_ICON_LENGTH) {
       throw new IllegalArgumentException("icon.value must be 1 to 100 characters");
@@ -182,10 +188,25 @@ public class PageService {
     return new PageIcon(input.type(), input.value());
   }
 
-  // Covers and asset icons must be the caller's READY asset. The assets feature
-  // (docs/specs/image-upload-s3.md) isn't built yet, so no asset id can pass that check.
-  private static IllegalArgumentException assetNotReady() {
-    return new IllegalArgumentException("Unknown asset");
+  /** For pages of one user. Pages without a cover that can be shown are left out. */
+  public Map<Page, String> coverUrls(List<Page> pages) {
+    List<Page> covered = pages.stream().filter(page -> page.getCoverAssetId() != null).toList();
+    if (covered.isEmpty()) {
+      return Map.of();
+    }
+    Map<String, String> urls =
+        assetUrlService
+            .sign(covered.get(0).getOwnerId(), covered.stream().map(Page::getCoverAssetId).toList())
+            .stream()
+            .collect(Collectors.toMap(AssetUrl::id, AssetUrl::url));
+    Map<Page, String> result = new HashMap<>();
+    for (Page page : covered) {
+      String url = urls.get(page.getCoverAssetId());
+      if (url != null) {
+        result.put(page, url);
+      }
+    }
+    return result;
   }
 
   public boolean markOpened(String ownerId, String id) {
@@ -194,7 +215,10 @@ public class PageService {
     return true;
   }
 
-  /** Copies the page and its content, not its children, right after the original. */
+  /**
+   * Copies the page and its content, not its children, right after the original. Images are shared,
+   * not copied.
+   */
   public Page duplicate(String ownerId, String id) {
     Page original = pageGuard.requireActive(ownerId, id);
     String now = Instant.now().toString();
@@ -211,6 +235,8 @@ public class PageService {
     copy.setCoverAssetId(original.getCoverAssetId());
     copy.setFullWidth(original.getFullWidth());
 
+    // Before the copy exists, so deleting the original can never take the copy's images with it.
+    pageGuard.updateActive(ownerId, id, new PageUpdate().set("assetsSharedAt", now));
     PageContent content = contentRepository.findByPageId(id);
     PageContent copiedContent =
         content == null ? PageContent.empty(copyId, ownerId, now) : content.copyFor(copyId, now);

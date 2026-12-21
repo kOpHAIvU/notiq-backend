@@ -50,7 +50,7 @@ example in AWS's "Signature calculations for POST" docs.
 
 `com.pdfdesk.service.assets`: `graphql/AssetResolver`, `service/UploadService`, `service/AssetUrlService`,
 `service/AssetCleanupService`, `storage/S3PostPolicySigner`, `storage/ImageSniffer` (magic bytes + dimensions,
-reading the first 32 bytes for PNG / GIF / WebP and walking JPEG markers up to 64 KB), `repository/AssetRepository`,
+walking JPEG markers; reads 64 KB, then 1 MB for a JPEG with more metadata than that), `repository/AssetRepository`,
 `model/Asset`, `exception/UploadException` + `UploadErrorCode`. `config/S3Config` builds `S3Client` and
 `S3Presigner` (endpoint override + path-style from config).
 
@@ -95,7 +95,7 @@ extend type Mutation {
 
 | Step | Rules |
 |---|---|
-| `createImageUpload` | Page is the caller's and not trashed (`PageErrorCode` 201/202). Type in `image/png`, `image/jpeg`, `image/gif`, `image/webp` (SVG and HEIC refused). `1 ≤ size ≤ upload.max-image-bytes`. Per-user limit 60/hour. Policy: exact `key`, `Content-Type` eq, `content-length-range` `[1, size]`, `x-amz-tagging` = `<Tagging><TagSet><Tag><Key>status</Key><Value>pending</Value></Tag></TagSet></Tagging>`, `x-amz-server-side-encryption` = `AES256`, expiry `upload.url-ttl`. `url` uses `S3_PUBLIC_ENDPOINT` when set. |
+| `createImageUpload` | Page is the caller's and not trashed (`PageErrorCode` 201/202). Type in `image/png`, `image/jpeg`, `image/gif`, `image/webp` (SVG and HEIC refused). `1 ≤ size ≤ upload.max-image-bytes`. Per-user limit 60/hour. Policy: exact `key`, `Content-Type` eq, `content-length-range` `[1, size]`, `tagging` (the form field; S3 ignores `x-amz-tagging` in a POST) = `<Tagging><TagSet><Tag><Key>status</Key><Value>pending</Value></Tag></TagSet></Tagging>`, `x-amz-server-side-encryption` = `AES256`, expiry `upload.url-ttl`. `url` uses `S3_PUBLIC_ENDPOINT` when set. |
 | `completeImageUpload` | Asset is the caller's and `PENDING`. `HeadObject`: exists, `ContentLength` ≤ declared, `ContentType` matches. `GetObject` range: sniffed type matches; read dimensions (reject > 12 000 px a side). Mismatch → delete the object, `UPLOAD_VERIFY_FAILED`. Success → `PutObjectTagging status=ready`, asset `READY`. Calling it twice returns the same asset. |
 | `assetUrls` | `BatchGetItem`, keep caller's `READY` assets, presign GET with `responseContentType` = stored type and `responseContentDisposition` = `inline`, TTL `upload.asset-url-ttl`. |
 
@@ -115,6 +115,9 @@ Errors (`UploadErrorCode`, mapped in `GlobalGraphQLExceptionHandler`):
   (same scheduler as the trash purge in [Pages API](./pages-api.md) §8) deletes `PENDING` rows older than 1 day.
 - **Delete forever / trash purge**: `AssetCleanupService.deleteForPage(pageId)` queries `byPage`, calls
   `DeleteObjects` (≤ 1000 keys per call) then deletes the rows. Called by `deletePageForever`.
+- **Duplicated pages** share their images with the original. `duplicatePage` stamps the original's
+  `assetsSharedAt`, and `deleteForPage` keeps images uploaded before that, so the copy never loses them. They stay
+  until the phase 2 sweep.
 - Removing an image block does **not** delete its object (undo, other tabs, history). Phase 2: weekly sweep of
   `READY` assets unreferenced for 30 days.
 
