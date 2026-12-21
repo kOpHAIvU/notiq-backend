@@ -22,6 +22,7 @@ import software.amazon.awssdk.enhanced.dynamodb.model.QueryConditional;
 import software.amazon.awssdk.enhanced.dynamodb.model.ReadBatch;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
+import software.amazon.awssdk.services.dynamodb.model.CancellationReason;
 import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
 import software.amazon.awssdk.services.dynamodb.model.ReturnValue;
 import software.amazon.awssdk.services.dynamodb.model.TransactWriteItem;
@@ -37,6 +38,7 @@ public class PageRepository {
   private static final int SEARCH_PAGE_SIZE = 100;
   private static final int SEARCH_MAX_PAGES = 10;
   private static final int MAX_TRANSACTION_ATTEMPTS = 5;
+  private static final String CONDITION_FAILED = "ConditionalCheckFailed";
 
   private static final String OWNED = "ownerId = :me";
   private static final String NOT_TRASHED = "attribute_not_exists(trashedAt)";
@@ -221,6 +223,30 @@ public class PageRepository {
   }
 
   /**
+   * Stores a new version of the page's document and touches the page, all or nothing.
+   *
+   * @param expectedVersion the stored version it replaces
+   */
+  public ContentSave saveContent(PageContent content, int expectedVersion) {
+    PageUpdate touch = new PageUpdate().set("updatedAt", content.getUpdatedAt());
+    List<CancellationReason> reasons =
+        tryTransact(
+            List.of(
+                updateItem(content.getOwnerId(), content.getPageId(), touch, OWNED_AND_ACTIVE),
+                contentRepository.replaceItem(content, expectedVersion)));
+    if (reasons.isEmpty()) {
+      return ContentSave.of(ContentSave.Status.SAVED);
+    }
+    // Same order as the items above.
+    if (CONDITION_FAILED.equals(reasons.get(0).code())) {
+      return ContentSave.of(ContentSave.Status.PAGE_REFUSED);
+    }
+    AttributeValue stored = reasons.get(1).item().get("version");
+    return new ContentSave(
+        ContentSave.Status.STALE_VERSION, stored == null ? null : Integer.valueOf(stored.n()));
+  }
+
+  /**
    * @return the page after the update, or empty when it is missing, someone else's or trashed
    */
   public Optional<Page> updateActive(String ownerId, String id, PageUpdate update) {
@@ -310,19 +336,26 @@ public class PageRepository {
   }
 
   /**
-   * Retries when another transaction holds one of the items, e.g. two pages created under the same
-   * parent at once; the SDK doesn't retry that itself.
-   *
    * @return false when a condition failed
    */
   private boolean transact(List<TransactWriteItem> items) {
+    return tryTransact(items).isEmpty();
+  }
+
+  /**
+   * Retries when another transaction holds one of the items, e.g. two pages created under the same
+   * parent at once; the SDK doesn't retry that itself.
+   *
+   * @return one reason per item when a condition failed, or empty when the items were written
+   */
+  private List<CancellationReason> tryTransact(List<TransactWriteItem> items) {
     for (int attempt = 1; ; attempt++) {
       try {
         client.transactWriteItems(r -> r.transactItems(items));
-        return true;
+        return List.of();
       } catch (TransactionCanceledException ex) {
-        if (hasReason(ex, "ConditionalCheckFailed")) {
-          return false;
+        if (hasReason(ex, CONDITION_FAILED)) {
+          return ex.cancellationReasons();
         }
         if (!hasReason(ex, "TransactionConflict") || attempt == MAX_TRANSACTION_ATTEMPTS) {
           throw ex;

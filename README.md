@@ -7,7 +7,7 @@ Backend service for **Notiq**, a Notion-inspired workspace app for creating, org
 
 ## What this service does
 
-Sign-in, sign-up, the page tree and image uploads for Notiq, over a **GraphQL API** (`/graphql`).
+Sign-in, sign-up, the page tree, page content and image uploads for Notiq, over a **GraphQL API** (`/graphql`).
 
 Accounts:
 
@@ -26,6 +26,13 @@ Pages (all need the bearer token; another user's page looks like a missing one):
 - A daily job deletes pages that have been in Trash for 30 days
 
 The rules and error codes are in [`docs/specs/pages-api.md`](docs/specs/pages-api.md).
+
+Page content (bearer token too):
+
+- `page(id) { content { version blocks updatedAt } }` reads the document; it is loaded only when asked
+- `savePageContent(id, expectedVersion, blocks)` stores a new version, and is refused when someone saved a newer one
+
+The rules and error codes are in [`docs/specs/page-content-save.md`](docs/specs/page-content-save.md).
 
 Images (bearer token too):
 
@@ -93,6 +100,8 @@ Optional environment variables:
 - `PAGES_TRASH_RETENTION`: how long pages stay in Trash, default `30d`
 - `PAGES_TRASH_PURGE_CRON`: when the purge runs, Spring cron in the server's time zone, default `0 30 3 * * *`.
   Uploads that were never completed are cleaned up at the same time
+- `CONTENT_MAX_COMPRESSED_BYTES`: the biggest page document after gzip, default `358400` (350 KB). Keep it under
+  DynamoDB's 400 KB item limit
 - `S3_BUCKET`: the image bucket, default `notiq-assets-local`
 - `UPLOAD_MAX_IMAGE_BYTES`: default `10485760` (10 MB)
 - `UPLOAD_URL_TTL`: how long an upload form works, default `5m`
