@@ -38,10 +38,10 @@ Package layout under `com.pdfdesk.service`, one folder per feature:
 ```
 
 Features today: `auth/` (login, register, Google), `users/` (model, repository, `getCurrentUser`), `google/`
-(ID token check), `pages/` (page tree, trash purge job), `content/` (the `page_contents` item, no API yet), `assets/` (image uploads to S3;
+(ID token check), `pages/` (page tree, trash purge job), `content/` (the `page_contents` item and `DocumentValidator`, no API yet), `assets/` (image uploads to S3;
 only `storage/ImageStorage` talks to S3). Shared code: `config/` (Spring config, exception handler, filters), `security/` (JWT, current
 user, rate limit). Error codes for auth live in `com.pdfdesk.constants.AuthErrorCode`; newer features keep theirs
-in `exception/` (`PageErrorCode`, `UploadErrorCode`).
+in `exception/` (`PageErrorCode`, `UploadErrorCode`, `ContentErrorCode`).
 
 Flow: resolver → service → repository. Resolvers get the user with `CurrentUserProvider` and call one service.
 No business rules in resolvers, no DynamoDB calls outside repositories.

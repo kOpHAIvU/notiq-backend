@@ -2,6 +2,7 @@ package com.pdfdesk.service.config;
 
 import com.pdfdesk.service.assets.exception.UploadException;
 import com.pdfdesk.service.auth.exception.AuthException;
+import com.pdfdesk.service.content.exception.ContentException;
 import com.pdfdesk.service.pages.exception.PageException;
 import com.pdfdesk.service.security.UnauthenticatedException;
 import graphql.GraphQLError;
@@ -40,6 +41,16 @@ public class GlobalGraphQLExceptionHandler extends DataFetcherExceptionResolverA
       extensions.put("code", uploadEx.getCode());
       return GraphqlErrorBuilder.newError()
           .message(uploadEx.getMessage())
+          .path(env.getExecutionStepInfo().getPath())
+          .extensions(extensions)
+          .build();
+    }
+
+    if (ex instanceof ContentException contentEx) {
+      Map<String, Object> extensions = new HashMap<>(contentEx.getDetails());
+      extensions.put("code", contentEx.getCode());
+      return GraphqlErrorBuilder.newError()
+          .message(contentEx.getMessage())
           .path(env.getExecutionStepInfo().getPath())
           .extensions(extensions)
           .build();
