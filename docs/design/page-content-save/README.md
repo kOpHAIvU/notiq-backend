@@ -20,10 +20,12 @@ sequenceDiagram
   S->>D: TransactWriteItems: page_contents version=7→8 if ownerId=me AND version=7, plus pages.updatedAt if not trashed
   alt success
     S-->>V: {version: 8, updatedAt}
-  else page_contents condition failed
-    S-->>V: 211 PAGE_VERSION_CONFLICT {currentVersion}
-  else pages condition failed
+  else pages condition failed (even if both did)
     S-->>V: 201 PAGE_NOT_FOUND or 202 PAGE_IN_TRASH
+  else only page_contents condition failed
+    S-->>V: 211 PAGE_VERSION_CONFLICT {currentVersion}
+  else TransactionConflict
+    S->>D: same transaction again, up to 5 attempts
   end
 ```
 

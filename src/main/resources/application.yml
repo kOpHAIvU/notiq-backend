@@ -31,6 +31,10 @@ upload:
   url-ttl: ${UPLOAD_URL_TTL:5m}
   asset-url-ttl: ${ASSET_URL_TTL:1h}
 
+content:
+  # DynamoDB refuses items over 400 KB.
+  max-compressed-bytes: ${CONTENT_MAX_COMPRESSED_BYTES:358400}
+
 server:
   port: 8080
 

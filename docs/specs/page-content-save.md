@@ -44,7 +44,8 @@ Added to `localstack/init-dynamodb.sh`. Package: `com.pdfdesk.service.content` (
 `repository/PageContentRepository`, `model/PageContent`).
 
 **Size**: DynamoDB items are capped at 400 KB. Text pages compress to roughly 20–60 KB, so v1 rejects anything over
-**350 KB compressed** (`content.max-compressed-bytes`, env `CONTENT_MAX_COMPRESSED_BYTES`). Images are never
+**350 KB (358 400 bytes) compressed** (`content.max-compressed-bytes`, env `CONTENT_MAX_COMPRESSED_BYTES`). It also
+rejects more than 10 MB uncompressed, and reading stops there, so a small gzip can't fill the memory. Images are never
 inline: blocks reference asset ids. If real pages reach the cap, phase 2 moves `blocks` to S3 (§8).
 
 ## 5. GraphQL
@@ -52,8 +53,6 @@ inline: blocks reference asset ids. If real pages reach the cap, phase 2 moves `
 `src/main/resources/graphql/content.graphqls`:
 
 ```graphql
-scalar JSON                                   # graphql-java-extended-scalars
-
 type PageContent { version: Int!, blocks: JSON!, updatedAt: String! }
 type SaveResult { version: Int!, updatedAt: String! }
 
@@ -64,30 +63,35 @@ extend type Mutation {
 }
 ```
 
-New dependency: `com.graphql-java:graphql-java-extended-scalars` for `JSON` (register via a
-`RuntimeWiringConfigurer` bean).
+`scalar JSON` is already declared in `assets.graphqls` and registered in `GraphQlScalarConfig`.
 
 ## 6. `savePageContent`
 
 1. Rate-limit per user: at most 4 saves per second per page (token bucket keyed `userId#pageId`, in memory),
-   else `SAVE_RATE_LIMITED`. Normal clients send ≤ 1/s.
+   else `SAVE_RATE_LIMITED`. Normal clients send ≤ 1/s. An `id` that can't be a UUID is `PAGE_NOT_FOUND`.
 2. Validate and sanitise `blocks` ([Document validation](./document-validation.md)); failure → its error, no write.
 3. Serialise and gzip; over the cap → `PAGE_TOO_LARGE`, no write.
 4. `TransactWriteItems`:
-   - `page_contents`: `Update` set `blocks`, `version = :expected + 1`, `updatedAt`, with
+   - `page_contents`: `Update` set `blocks`, `version = :expected + 1`, `schemaVersion`, `sizeBytes`, `updatedAt`, with
      `ConditionExpression: ownerId = :me AND version = :expected`;
    - `pages`: `Update` set `updatedAt` with `ConditionExpression: ownerId = :me AND attribute_not_exists(trashedAt)`.
 5. On `TransactionCanceledException`, read the cancellation reasons:
-   - `pages` condition failed → `GetItem`: missing / other owner → `PAGE_NOT_FOUND`, trashed → `PAGE_IN_TRASH`;
-   - `page_contents` condition failed → `PAGE_VERSION_CONFLICT` with `extensions.currentVersion`.
-6. Return `{ version: expected + 1, updatedAt }`.
+   - a condition failed → `GetItem` on the page first: missing / other owner → `PAGE_NOT_FOUND`, trashed →
+     `PAGE_IN_TRASH`. So when both conditions fail, the page error wins;
+   - only the `page_contents` condition failed → `PAGE_VERSION_CONFLICT` with `extensions.currentVersion`, read from the
+     cancellation reason (`ReturnValuesOnConditionCheckFailure: ALL_OLD`);
+   - no condition failed, only `TransactionConflict` (another write holds an item) → retry with a short random wait, 5
+     attempts in total, then an internal error. It is never reported as a version conflict.
+6. Return `{ version: expected + 1, updatedAt }`. When the validator removed values, the response also has their number in
+   the top-level `extensions.sanitised`; the key is absent when nothing was removed.
 
 The same snapshot sent twice with the same `expectedVersion` is applied once; the second gets
 `PAGE_VERSION_CONFLICT`. The viewer treats a conflict whose `currentVersion` equals its own last-sent version + 1
 as "already saved" (covers a lost response).
 
 `Page.content` reads and gunzips the item; owner checked. Malformed stored data → logged with `pageId`, returns an
-empty document plus `extensions.warning`, never a 500.
+empty document plus the top-level `extensions.warning: "CONTENT_UNREADABLE"`, never a 500. The viewer must not autosave over
+such a page. No content item, which only happens when the page was just deleted → `PAGE_NOT_FOUND`.
 
 ## 7. Errors
 
@@ -97,7 +101,7 @@ empty document plus `extensions.warning`, never a 500.
 | Code | Name | When |
 |---|---|---|
 | 211 | `PAGE_VERSION_CONFLICT` | `expectedVersion` ≠ stored version (`extensions.currentVersion`) |
-| 212 | `PAGE_TOO_LARGE` | > 350 KB compressed (`extensions.limitBytes`) |
+| 212 | `PAGE_TOO_LARGE` | > 350 KB compressed or > 10 MB uncompressed (`extensions.limitBytes` is the limit that was passed) |
 | 213 | `SAVE_RATE_LIMITED` | > 4 saves/s on one page |
 
 ## 8. Phase 2: history and large pages

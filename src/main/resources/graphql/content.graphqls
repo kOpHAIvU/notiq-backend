@@ -1,0 +1,21 @@
+type PageContent {
+  version: Int!
+  "BlockNote Block[]"
+  blocks: JSON!
+  updatedAt: String!
+}
+
+type SaveResult {
+  version: Int!
+  updatedAt: String!
+}
+
+extend type Page {
+  "Only loaded when asked. Empty, with extensions.warning, when the stored document is broken"
+  content: PageContent!
+}
+
+extend type Mutation {
+  "Refused when expectedVersion isn't the stored version. extensions.sanitised counts the values that were left out"
+  savePageContent(id: ID!, expectedVersion: Int!, blocks: JSON!): SaveResult!
+}
