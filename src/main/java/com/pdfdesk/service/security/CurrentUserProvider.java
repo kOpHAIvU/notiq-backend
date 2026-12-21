@@ -17,4 +17,13 @@ public class CurrentUserProvider {
     }
     return jwtService.extractUserId(header.substring(7));
   }
+
+  /** For operations that make no sense without a signed-in user. */
+  public String requireCurrentUserId() {
+    String userId = getCurrentUserId();
+    if (userId == null) {
+      throw new UnauthenticatedException();
+    }
+    return userId;
+  }
 }

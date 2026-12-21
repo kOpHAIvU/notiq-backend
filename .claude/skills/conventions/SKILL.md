@@ -20,9 +20,9 @@ storage: dynamodb
 Recorded decision: **layered**, one Spring Boot service, no CQRS or Event Sourcing. Don't ask the architecture
 dialog from the generic `conventions` skill; it is already decided.
 
-The service is scoped to **authentication only**: email/password sign-up and sign-in, Google sign-in, and
-`getCurrentUser`. Documents, sharing, permissions, billing, Kafka and Redis were removed on purpose; don't
-reintroduce them unless the user asks.
+The service is scoped to **authentication** (email/password sign-up and sign-in, Google sign-in,
+`getCurrentUser`), **pages** (tree, favorites, trash, title search; `docs/specs/pages-api.md`) and **image
+uploads** (`docs/specs/image-upload-s3.md`). Sharing, permissions, billing, Kafka and Redis were removed on purpose; don't reintroduce them unless the user asks.
 
 Package layout under `com.pdfdesk.service`, one folder per feature:
 
@@ -38,8 +38,10 @@ Package layout under `com.pdfdesk.service`, one folder per feature:
 ```
 
 Features today: `auth/` (login, register, Google), `users/` (model, repository, `getCurrentUser`), `google/`
-(ID token check). Shared code: `config/` (Spring config, exception handler, filters), `security/` (JWT, current
-user, rate limit). Error codes for auth live in `com.pdfdesk.constants.AuthErrorCode`.
+(ID token check), `pages/` (page tree, trash purge job), `content/` (the `page_contents` item, no API yet), `assets/` (image uploads to S3;
+only `storage/ImageStorage` talks to S3). Shared code: `config/` (Spring config, exception handler, filters), `security/` (JWT, current
+user, rate limit). Error codes for auth live in `com.pdfdesk.constants.AuthErrorCode`; newer features keep theirs
+in `exception/` (`PageErrorCode`, `UploadErrorCode`).
 
 Flow: resolver → service → repository. Resolvers get the user with `CurrentUserProvider` and call one service.
 No business rules in resolvers, no DynamoDB calls outside repositories.
@@ -58,7 +60,7 @@ No business rules in resolvers, no DynamoDB calls outside repositories.
 
 - Schema: `src/main/resources/graphql/*.graphqls`. Change the schema and the resolver in the same commit; method
   names match field names.
-- Errors: throw `AuthException(AuthErrorCode)` or `IllegalArgumentException`. `GlobalGraphQLExceptionHandler`
+- Errors: throw `AuthException(AuthErrorCode)`, `PageException(PageErrorCode)` or `IllegalArgumentException`. `GlobalGraphQLExceptionHandler`
   turns them into GraphQL errors with `extensions.code` (the numeric auth code, or `BAD_REQUEST`). If you add a new
   exception type, map it there too. Anything else becomes `INTERNAL_ERROR` with no
   message, so never rely on a raw exception message reaching the client. Not Problem Details (that's REST).
@@ -70,7 +72,7 @@ No business rules in resolvers, no DynamoDB calls outside repositories.
 - AWS SDK v2 **enhanced client** (`DynamoDbEnhancedClient`, `TableSchema.fromBean`). No JPA, Hibernate, Flyway or
   `ddl-auto`; ignore the generic skills' entity/Flyway advice and the `jpa-patterns` references.
 - A model is a mutable `@Data @DynamoDbBean` class with the key annotations on the getters.
-- Tables and GSIs are created by `localstack/init-dynamodb.sh` locally (today only `users` with `email-index`). A new table or index → add it there in the
+- Tables and GSIs are created by `localstack/init-dynamodb.sh` locally (`users`, `pages`, `page_contents`). A new table or index → add it there in the
   same change, and query GSIs through `table.index("<name>")` in the repository.
 - IDs are `UUID.randomUUID().toString()`; timestamps are ISO-8601 strings (`Instant.now().toString()`).
 
