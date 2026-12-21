@@ -1,0 +1,509 @@
+[
+  {
+    "id": "6513270e-269e-4d37-b2a7-4de452e6b438",
+    "type": "heading",
+    "props": {
+      "backgroundColor": "default",
+      "textColor": "default",
+      "textAlignment": "left",
+      "level": 1,
+      "isToggleable": false
+    },
+    "content": [
+      {
+        "type": "text",
+        "text": "Kế hoạch ra mắt 🚀",
+        "styles": {}
+      }
+    ],
+    "children": []
+  },
+  {
+    "id": "d23f0824-128b-4f33-8c5c-7fd0a6a3a450",
+    "type": "paragraph",
+    "props": {
+      "backgroundColor": "default",
+      "textColor": "default",
+      "textAlignment": "left"
+    },
+    "content": [
+      {
+        "type": "text",
+        "text": "Tài liệu này tổng hợp ",
+        "styles": {}
+      },
+      {
+        "type": "text",
+        "text": "việc cần làm",
+        "styles": {
+          "bold": true,
+          "textColor": "red"
+        }
+      },
+      {
+        "type": "text",
+        "text": " trước ngày ra mắt. Xem ",
+        "styles": {}
+      },
+      {
+        "type": "link",
+        "href": "https://example.com/ke-hoach?tab=1#muc-2",
+        "content": [
+          {
+            "type": "text",
+            "text": "bản kế hoạch ",
+            "styles": {}
+          },
+          {
+            "type": "text",
+            "text": "đầy đủ",
+            "styles": {
+              "italic": true
+            }
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "text": " hoặc ",
+        "styles": {}
+      },
+      {
+        "type": "link",
+        "href": "mailto:team@example.com",
+        "content": [
+          {
+            "type": "text",
+            "text": "gửi thư cho nhóm",
+            "styles": {}
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "text": ".\nDòng thứ hai 👩‍👩‍👧‍👦.",
+        "styles": {}
+      }
+    ],
+    "children": []
+  },
+  {
+    "id": "36f675cc-81e7-4ef5-a8e2-5d940ed90475",
+    "type": "heading",
+    "props": {
+      "backgroundColor": "default",
+      "textColor": "default",
+      "textAlignment": "left",
+      "level": 2,
+      "isToggleable": true
+    },
+    "content": [
+      {
+        "type": "text",
+        "text": "Việc cần làm",
+        "styles": {}
+      }
+    ],
+    "children": [
+      {
+        "id": "9531985d-5d9d-49f8-9818-e811892f902b",
+        "type": "paragraph",
+        "props": {
+          "backgroundColor": "default",
+          "textColor": "default",
+          "textAlignment": "left"
+        },
+        "content": [
+          {
+            "type": "text",
+            "text": "Ẩn trong tiêu đề",
+            "styles": {}
+          }
+        ],
+        "children": []
+      }
+    ]
+  },
+  {
+    "id": "6b0d549b-6f03-475a-9600-a35a099950d8",
+    "type": "checkListItem",
+    "props": {
+      "backgroundColor": "default",
+      "textColor": "default",
+      "textAlignment": "left",
+      "checked": true
+    },
+    "content": [
+      {
+        "type": "text",
+        "text": "Viết đặc tả",
+        "styles": {}
+      }
+    ],
+    "children": []
+  },
+  {
+    "id": "8d116ece-1738-47d9-bd9c-172411e20b8f",
+    "type": "checkListItem",
+    "props": {
+      "backgroundColor": "default",
+      "textColor": "default",
+      "textAlignment": "left",
+      "checked": false
+    },
+    "content": [
+      {
+        "type": "text",
+        "text": "Kiểm thử",
+        "styles": {
+          "underline": true,
+          "strike": true
+        }
+      }
+    ],
+    "children": []
+  },
+  {
+    "id": "0fd630f1-f29d-4da9-953f-48f1a09f76b5",
+    "type": "bulletListItem",
+    "props": {
+      "backgroundColor": "default",
+      "textColor": "default",
+      "textAlignment": "left"
+    },
+    "content": [
+      {
+        "type": "text",
+        "text": "Backend",
+        "styles": {}
+      }
+    ],
+    "children": [
+      {
+        "id": "a170b338-3926-4059-b28c-105d1fb17c23",
+        "type": "bulletListItem",
+        "props": {
+          "backgroundColor": "default",
+          "textColor": "default",
+          "textAlignment": "left"
+        },
+        "content": [
+          {
+            "type": "text",
+            "text": "GraphQL",
+            "styles": {}
+          }
+        ],
+        "children": [
+          {
+            "id": "90c192cf-d3ac-44af-8f21-ddb66cad4a26",
+            "type": "bulletListItem",
+            "props": {
+              "backgroundColor": "default",
+              "textColor": "blue",
+              "textAlignment": "left"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "DynamoDB",
+                "styles": {
+                  "code": true
+                }
+              }
+            ],
+            "children": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "0cb1e29c-658c-4a14-95e6-0af593bd04cf",
+    "type": "numberedListItem",
+    "props": {
+      "backgroundColor": "default",
+      "textColor": "default",
+      "textAlignment": "left",
+      "start": 3
+    },
+    "content": [
+      {
+        "type": "text",
+        "text": "Bước ba",
+        "styles": {}
+      }
+    ],
+    "children": []
+  },
+  {
+    "id": "8e81973e-0bec-47b0-b898-d190f9ebdacc",
+    "type": "numberedListItem",
+    "props": {
+      "backgroundColor": "default",
+      "textColor": "default",
+      "textAlignment": "left"
+    },
+    "content": [
+      {
+        "type": "text",
+        "text": "Bước bốn",
+        "styles": {}
+      }
+    ],
+    "children": []
+  },
+  {
+    "id": "92276658-1e27-41c0-8a6a-63ec24ede6a4",
+    "type": "toggleListItem",
+    "props": {
+      "backgroundColor": "default",
+      "textColor": "default",
+      "textAlignment": "left"
+    },
+    "content": [
+      {
+        "type": "text",
+        "text": "Chi tiết",
+        "styles": {}
+      }
+    ],
+    "children": [
+      {
+        "id": "6b4cb242-4a23-4596-a217-beaddbc496cb",
+        "type": "paragraph",
+        "props": {
+          "backgroundColor": "default",
+          "textColor": "default",
+          "textAlignment": "justify"
+        },
+        "content": [
+          {
+            "type": "text",
+            "text": "Nội dung thu gọn",
+            "styles": {
+              "backgroundColor": "yellow"
+            }
+          }
+        ],
+        "children": []
+      }
+    ]
+  },
+  {
+    "id": "ae97ba94-d0ed-482f-8f6d-05584ef8aa38",
+    "type": "quote",
+    "props": {
+      "backgroundColor": "gray",
+      "textColor": "default"
+    },
+    "content": [
+      {
+        "type": "text",
+        "text": "Chậm mà chắc.",
+        "styles": {}
+      }
+    ],
+    "children": []
+  },
+  {
+    "id": "923a7369-94e3-4f91-9a61-dbe22e44158b",
+    "type": "callout",
+    "props": {
+      "backgroundColor": "blue",
+      "textColor": "default",
+      "textAlignment": "left"
+    },
+    "content": [
+      {
+        "type": "text",
+        "text": "Nhớ sao lưu trước khi triển khai ⚠️",
+        "styles": {}
+      }
+    ],
+    "children": []
+  },
+  {
+    "id": "18f135d2-5f55-4203-b018-50c5a38fd547",
+    "type": "codeBlock",
+    "props": {
+      "language": "javascript"
+    },
+    "content": [
+      {
+        "type": "text",
+        "text": "const url = 'javascript:alert(1)';\nconsole.log(\"<b>xin chào</b>\", url);\n",
+        "styles": {}
+      }
+    ],
+    "children": []
+  },
+  {
+    "id": "907a70c3-1012-4037-b64c-e4228c38fb29",
+    "type": "divider",
+    "props": {},
+    "children": []
+  },
+  {
+    "id": "7f150524-34b9-45df-9e77-69b10f4205b4",
+    "type": "table",
+    "props": {
+      "textColor": "default"
+    },
+    "content": {
+      "type": "tableContent",
+      "columnWidths": [
+        180,
+        null
+      ],
+      "headerRows": 1,
+      "rows": [
+        {
+          "cells": [
+            {
+              "type": "tableCell",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Hạng mục",
+                  "styles": {}
+                }
+              ],
+              "props": {
+                "colspan": 1,
+                "rowspan": 1,
+                "backgroundColor": "default",
+                "textColor": "default",
+                "textAlignment": "left"
+              }
+            },
+            {
+              "type": "tableCell",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Trạng thái",
+                  "styles": {}
+                }
+              ],
+              "props": {
+                "colspan": 1,
+                "rowspan": 1,
+                "backgroundColor": "default",
+                "textColor": "default",
+                "textAlignment": "left"
+              }
+            }
+          ]
+        },
+        {
+          "cells": [
+            {
+              "type": "tableCell",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "API",
+                  "styles": {}
+                }
+              ],
+              "props": {
+                "colspan": 1,
+                "rowspan": 1,
+                "backgroundColor": "default",
+                "textColor": "default",
+                "textAlignment": "left"
+              }
+            },
+            {
+              "type": "tableCell",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Xong",
+                  "styles": {}
+                }
+              ],
+              "props": {
+                "colspan": 1,
+                "rowspan": 1,
+                "backgroundColor": "green",
+                "textColor": "default",
+                "textAlignment": "center"
+              }
+            }
+          ]
+        },
+        {
+          "cells": [
+            {
+              "type": "tableCell",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Giao diện",
+                  "styles": {}
+                }
+              ],
+              "props": {
+                "colspan": 1,
+                "rowspan": 1,
+                "backgroundColor": "default",
+                "textColor": "default",
+                "textAlignment": "left"
+              }
+            },
+            {
+              "type": "tableCell",
+              "content": [],
+              "props": {
+                "colspan": 1,
+                "rowspan": 1,
+                "backgroundColor": "default",
+                "textColor": "default",
+                "textAlignment": "left"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "children": []
+  },
+  {
+    "id": "c6f87718-6d76-407e-881e-d162ae2eb154",
+    "type": "image",
+    "props": {
+      "textAlignment": "center",
+      "backgroundColor": "default",
+      "name": "sơ-đồ.png",
+      "url": "notiq-asset://6f1d2c9e-3b7a-4f0e-9a51-2f7c8d1e4b60",
+      "caption": "Sơ đồ hệ thống",
+      "previewWidth": 512.5
+    },
+    "children": []
+  },
+  {
+    "id": "ec66a787-95e7-41d1-b731-af10506bf2ef",
+    "type": "image",
+    "props": {
+      "textAlignment": "left",
+      "backgroundColor": "default",
+      "name": "",
+      "url": "",
+      "caption": ""
+    },
+    "children": []
+  },
+  {
+    "id": "3f98e277-4cbd-47ad-9c90-a9587403e430",
+    "type": "paragraph",
+    "props": {
+      "backgroundColor": "default",
+      "textColor": "default",
+      "textAlignment": "left"
+    },
+    "content": [],
+    "children": []
+  }
+]

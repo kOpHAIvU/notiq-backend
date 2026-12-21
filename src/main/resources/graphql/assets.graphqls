@@ -1,0 +1,50 @@
+scalar JSON
+
+enum AssetPurpose {
+  BLOCK
+  COVER
+  ICON
+}
+
+input CreateImageUploadInput {
+  pageId: ID!
+  purpose: AssetPurpose!
+  fileName: String!
+  "image/png, image/jpeg, image/gif or image/webp"
+  contentType: String!
+  "Bytes. S3 refuses a bigger file"
+  size: Int!
+}
+
+type ImageUpload {
+  uploadId: ID!
+  "Send a multipart POST here: every entry of fields, then the file as `file`, last"
+  url: String!
+  fields: JSON!
+  expiresAt: String!
+}
+
+type Asset {
+  "Also the uploadId"
+  id: ID!
+  width: Int!
+  height: Int!
+  contentType: String!
+}
+
+type AssetUrl {
+  id: ID!
+  url: String!
+  expiresAt: String!
+}
+
+extend type Query {
+  "At most 100 ids; unknown, unfinished and other people's are left out"
+  assetUrls(ids: [ID!]!): [AssetUrl!]!
+}
+
+extend type Mutation {
+  createImageUpload(input: CreateImageUploadInput!): ImageUpload!
+  "Checks the uploaded file. Calling it again returns the same asset"
+  completeImageUpload(uploadId: ID!): Asset!
+}

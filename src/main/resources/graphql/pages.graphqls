@@ -1,0 +1,81 @@
+enum PageIconType {
+  FA
+  ASSET
+}
+
+type PageIcon {
+  type: PageIconType!
+  value: String!
+}
+
+type PageRef {
+  id: ID!
+  title: String!
+}
+
+type Page {
+  id: ID!
+  "null for a top-level page"
+  parentId: ID
+  "Fractional index among siblings; plain string order is display order"
+  position: String!
+  "Empty means Untitled"
+  title: String!
+  icon: PageIcon
+  "Expires after an hour by default; null when there is no cover"
+  coverUrl: String
+  isFavorite: Boolean!
+  hasChildren: Boolean!
+  fullWidth: Boolean!
+  trashedAt: String
+  "Root first, at most 50; only loaded when asked"
+  ancestors: [PageRef!]!
+  updatedAt: String!
+}
+
+input CreatePageInput {
+  "Client-made UUID, so a retried create returns the same page"
+  id: ID
+  parentId: ID
+  position: String!
+  title: String
+}
+
+"Omitted fields are left alone; null clears icon and coverAssetId"
+input UpdatePageInput {
+  title: String
+  icon: PageIconInput
+  coverAssetId: ID
+  isFavorite: Boolean
+  fullWidth: Boolean
+}
+
+input PageIconInput {
+  type: PageIconType!
+  value: String!
+}
+
+extend type Query {
+  "Children in position order, without trashed ones; null = top level"
+  pages(parentId: ID): [Page!]!
+  "Also returns a trashed page"
+  page(id: ID!): Page
+  favorites: [Page!]!
+  recentPages(limit: Int = 8): [Page!]!
+  "Titles only, ignoring case and accents"
+  searchPages(query: String!, limit: Int = 20): [Page!]!
+  "Only the pages the user trashed, not their sub-pages"
+  trashedPages: [Page!]!
+}
+
+extend type Mutation {
+  createPage(input: CreatePageInput!): Page!
+  updatePage(id: ID!, input: UpdatePageInput!): Page!
+  movePage(id: ID!, parentId: ID, position: String!): Page!
+  duplicatePage(id: ID!): Page!
+  markPageOpened(id: ID!): Boolean!
+  trashPage(id: ID!): Page!
+  "Goes to the top level when the old parent is gone or trashed"
+  restorePage(id: ID!): Page!
+  deletePageForever(id: ID!): Boolean!
+}
